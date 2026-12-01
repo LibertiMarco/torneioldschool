@@ -326,15 +326,46 @@
       container.append(element('p','cup-note',pairs.some(p=>p.projected)
         ? 'Accoppiamenti provvisori secondo la classifica attuale. Date e orari da programmare.'
         : 'Accoppiamenti programmati. Le vincenti accedono alla Gold e le perdenti alla Silver.'));
+      const logos=new Map(teams.map(team=>[key(team.nome),team.logo]));
+      const teamRow=(name,games)=>{
+        const row=element('div','spareggio-team');
+        const badge=element('span','spareggio-crest');
+        const fallback=element('span','spareggio-initials',String(name).split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase());
+        badge.append(fallback);
+        const game=games.find(game=>key(game.squadra_casa)===key(name) || key(game.squadra_ospite)===key(name));
+        const end=game && key(game.squadra_casa)===key(name) ? 'casa' : 'ospite';
+        const source=logos.get(key(name)) || game?.[`logo_${end}`];
+        if(source) {
+          try {
+            const url=new URL(source,location.origin+'/');
+            if(['http:','https:'].includes(url.protocol)) {
+              const logo=element('img','spareggio-logo');logo.src=url.href;logo.alt='';logo.loading='lazy';logo.width=44;logo.height=44;
+              logo.onload=()=>{fallback.hidden=true;};
+              logo.onerror=()=>{logo.remove();fallback.hidden=false;};
+              badge.append(logo);
+            }
+          } catch { /* Keep initials when a logo URL is invalid. */ }
+        }
+        row.append(badge,element('strong','spareggio-name',name));
+        const played=games.length===1 && Number(game?.giocata)===1 && game?.[`gol_${end}`]!=null;
+        row.append(element('strong','spareggio-score',played ? String(game[`gol_${end}`]) : '–'));
+        return row;
+      };
       const grid=element('div','spareggi-grid');
       pairs.forEach((pair,index)=>{
         const card=element('section','spareggio-card');
-        card.append(element('h4','',`Spareggio ${index+1}`));
-        card.append(element('strong','spareggio-team',pair.home),element('span','spareggio-vs','vs'),element('strong','spareggio-team',pair.away));
+        const head=element('div','spareggio-head');
+        const complete=pair.games.length>0 && pair.games.every(game=>Number(game.giocata)===1);
+        head.append(element('h4','',`Spareggio ${index+1}`),element('span','spareggio-status',pair.projected ? 'Provvisorio' : complete ? 'Terminato' : 'In programma'));
+        card.append(head);
+        const matchup=element('div','spareggio-matchup');
+        matchup.append(teamRow(pair.home,pair.games),teamRow(pair.away,pair.games));
+        card.append(matchup);
         for(const game of pair.games) {
           const played=Number(game.giocata)===1 && game.gol_casa!=null && game.gol_ospite!=null;
           const score=played ? `${game.gol_casa} – ${game.gol_ospite}` : 'Da disputare';
-          card.append(element('p','',`${game.fase_leg || 'Gara unica'} · ${score}`));
+          card.append(element('p','spareggio-meta',`${game.fase_leg || 'Gara unica'} · ${score}`));
+          if(played && Number(game.decisa_rigori)===1) card.append(element('p','spareggio-meta',`Rigori ${game.rigori_casa}–${game.rigori_ospite}`));
         }
         const win=winner(pair.games,'');
         const loss=win ? key(win.name)===key(pair.home) ? pair.away : pair.home : '';
@@ -478,9 +509,19 @@
   style.textContent+='.cup-team-name{display:flex;align-items:center;gap:8px}.cup-logo{object-fit:contain;flex-shrink:0}.cup-details{color:#1f3d5a;font-weight:650}';
   style.textContent+=`
     .spareggi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;margin:20px 0}
-    .spareggio-card{background:#fff;border:1px solid #ccd6e3;border-radius:20px;padding:20px;box-shadow:0 5px 18px #15293e0c;color:#15293e}
-    .spareggio-card h4{margin:0 0 16px;font-size:16px}.spareggio-team{display:block;font-size:18px;overflow-wrap:anywhere}
-    .spareggio-vs{display:block;margin:8px 0;color:#526176;font-size:12px}.spareggio-gold,.spareggio-silver{padding:10px;border-radius:10px;font-size:13px}
+    .spareggio-card{background:var(--card-bg,#fff);border:1px solid #ccd6e3;border-radius:16px;box-shadow:0 5px 18px #15293e0c;color:#15293e;overflow:hidden;min-width:0;padding:0 16px 16px}
+    .spareggio-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -16px 12px;padding:14px 16px;background:#15293e;color:#fff}
+    .spareggio-head h4{margin:0;font-size:15px;line-height:1.3;color:inherit}
+    .spareggio-status{font-size:10px;font-weight:700;border:1px solid #ffffff66;border-radius:20px;padding:4px 7px;white-space:nowrap}
+    .spareggio-team{display:flex;align-items:center;gap:10px;min-width:0;padding:12px 0}
+    .spareggio-team+.spareggio-team{border-top:1px solid #e3e9f0}
+    .spareggio-crest{position:relative;display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:10px;background:#f4f6f9}
+    .spareggio-logo{position:absolute;width:44px;height:44px;object-fit:contain}
+    .spareggio-initials{font-size:14px;font-weight:700;color:#526176}
+    .spareggio-name{flex:1;min-width:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+    .spareggio-score{font-size:22px;font-variant-numeric:tabular-nums;min-width:24px;text-align:center}
+    .spareggio-meta{font-size:12px;line-height:1.5;color:#526176;margin:8px 0}
+    .spareggio-gold,.spareggio-silver{padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.5;margin:10px 0 0;overflow-wrap:anywhere}
     .spareggio-gold{background:#fff6d5;color:#684900}.spareggio-silver{background:#edf0f4;color:#3c4653}
     .spareggi-actions{display:flex;flex-wrap:wrap;gap:12px}.spareggi-actions button{padding:12px 18px;border-radius:12px;border:1px solid #ccd6e3;background:#15293e;color:#fff;cursor:pointer}
     #playoffContainer.cup-projection{overflow:visible;min-width:0}
