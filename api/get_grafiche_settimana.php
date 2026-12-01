@@ -131,14 +131,14 @@ function get_grafiche_settimana_campo(?string $campo): string
 
 function get_grafiche_settimana_sezioni(string $type, array $matches): array
 {
-    if ($type === 'regular_season') {
+    if ($type === 'regular_season' || $type === 'spareggi') {
         foreach ($matches as &$match) {
             unset($match['_coppa_livello']);
         }
         unset($match);
 
         return [[
-            'nome' => 'Regular Season',
+            'nome' => $type === 'spareggi' ? 'Spareggi' : 'Regular Season',
             'partite' => $matches,
         ]];
     }
@@ -359,8 +359,8 @@ try {
 
         $fase = strtoupper(trim((string)$row['fase']));
         if (in_array($fase,['GOLD','SILVER','BRONZO'],true)) $tournaments[$tournamentKey]['coppe'][$fase]=true;
-        $isRegularSeason = $fase === '' || $fase === 'REGULAR' || $fase === 'SPAREGGIO';
-        $type = $isRegularSeason ? 'regular_season' : 'coppa';
+        $isRegularSeason = $fase === '' || $fase === 'REGULAR';
+        $type = $fase === 'SPAREGGIO' ? 'spareggi' : ($isRegularSeason ? 'regular_season' : 'coppa');
         $phaseName = get_grafiche_settimana_fase_nome(
             $row['fase'],
             $row['fase_round'],
@@ -368,7 +368,12 @@ try {
         );
         $matchDay = $row['giornata'] !== null ? (int)$row['giornata'] : null;
 
-        if ($type === 'regular_season') {
+        if ($type === 'spareggi') {
+            $groupKey = 'spareggi';
+            $subtitle = 'Spareggi';
+            $label = null;
+            $logicalGroup = 'spareggi';
+        } elseif ($type === 'regular_season') {
             $groupKey = 'regular:' . ($matchDay !== null ? $matchDay : 'nd');
             $subtitle = 'Regular Season';
             $label = $matchDay !== null ? $matchDay . "\u{00AA} Giornata" : 'Giornata da definire';
