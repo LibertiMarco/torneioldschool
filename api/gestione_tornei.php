@@ -176,6 +176,9 @@ function aggiornaGironiSquadreTorneo(?mysqli $dbConn, string $torneoSlug, array 
 }
 
 function scegliTemplatePerFormula(string $formula, string $faseFinale, string $baseDir, string $sezione = 'calcio'): array {
+    if ($formula === 'ottavi_gold_silver') {
+        return ['html' => $baseDir . '/TorneoSpareggi.php', 'js' => $baseDir . '/script-Spareggi.js'];
+    }
     $defaultCalcio = [
         'html' => $baseDir . '/TorneoTemplate.php',
         'js'   => $baseDir . '/script-TorneoTemplate.js',
@@ -208,6 +211,12 @@ function creaFileTorneoDaTemplate($nomeTorneo, $slug, $formulaTorneo = '', $fase
     }
 
     $nomePulito = cleanUtf8Text($nomeTorneo);
+    if ($formulaTorneo === 'ottavi_gold_silver') {
+        $page = "<?php\n\$torneoSlug = " . var_export($slug, true) . ";\n\$torneoName = " . var_export($nomePulito, true) . ";\nrequire __DIR__ . '/TorneoSpareggi.php';\n";
+        file_put_contents($baseDir . '/' . $slug . '.php', $page);
+        return;
+    }
+
     if (strcasecmp($slug, 'LaLiga') === 0) {
         file_put_contents($baseDir . '/LaLiga.php', "<?php\n\$torneoSlug = 'LaLiga';\n\$torneoName = 'La Liga';\nrequire __DIR__ . '/TorneoSpareggi.php';\n");
         return;
@@ -791,6 +800,7 @@ if ($lista instanceof mysqli_result) {
                         <option value="campionato" selected>Campionato</option>
                         <option value="girone">Girone</option>
                         <option value="eliminazione">Eliminazione diretta</option>
+                         <option value="ottavi_gold_silver">Ottavi → Coppa Gold / Silver (16 squadre)</option>
                     </select>
                     <small>Il form si adatta automaticamente alla formula selezionata.</small>
                 </div>
@@ -929,6 +939,7 @@ if ($lista instanceof mysqli_result) {
                         <option value="campionato">Campionato</option>
                         <option value="girone">Girone</option>
                         <option value="eliminazione">Eliminazione diretta</option>
+                         <option value="ottavi_gold_silver">Ottavi → Coppa Gold / Silver (16 squadre)</option>
                     </select>
                     <small>Il form si adatta automaticamente alla formula del torneo selezionato.</small>
                 </div>
@@ -1387,6 +1398,7 @@ if ($lista instanceof mysqli_result) {
                     const gironi = parseInt(numeroGironiInput?.value || '0', 10);
                     const perGirone = parseInt(squadrePerGironeInput?.value || '0', 10);
                     if (totale > 0) return totale;
+                    if (getTipoValue() === 'ottavi_gold_silver') return 16;
                     if (getTipoValue() === 'eliminazione') return parseInt(eliminazioneInput?.value || '0', 10);
                     if (getTipoValue() === 'campionato' && campionato > 0) return campionato;
                     if (getTipoValue() === 'girone' && gironi > 0 && perGirone > 0) return gironi * perGirone;
@@ -1514,6 +1526,11 @@ if ($lista instanceof mysqli_result) {
                         ].join('\n\n');
                     }
 
+                    if (formula === 'ottavi_gold_silver') return [
+                        'Struttura del torneo: 16 squadre, partenza dagli ottavi di finale.',
+                        'Fase 1 - Ottavi: Le 8 vincenti accedono ai quarti di Coppa Gold. Le 8 perdenti accedono ai quarti di Coppa Silver.',
+                        'Fase 2 - Coppe: Quarti, semifinali e finale separate per Gold e Silver. In caso di parità occorre una vincente, anche ai rigori.'
+                    ].join('\n\n');
                     if (formula === 'eliminazione') return [
                         `Struttura del torneo: Il torneo e composto da ${teamLabel} squadre e si disputa a eliminazione diretta.`,
                         'Tabellone: Ogni turno elimina la squadra sconfitta. La vincitrice della finale conquista il torneo.',
@@ -1539,8 +1556,8 @@ if ($lista instanceof mysqli_result) {
                 }
 
                 function handleTipoChange(value, preferredFinale = '') {
-                    const hasSelection = value === 'campionato' || value === 'girone' || value === 'eliminazione';
-                    const showFinale = hasSelection && value !== 'eliminazione';
+                    const hasSelection = value === 'campionato' || value === 'girone' || value === 'ottavi_gold_silver' || value === 'eliminazione';
+                    const showFinale = hasSelection && value !== 'eliminazione' && value !== 'ottavi_gold_silver';
 
                     if (eliminazioneBox) eliminazioneBox.classList.toggle('hidden', value !== 'eliminazione');
                     setRequired([eliminazioneInput], value === 'eliminazione');
@@ -1555,7 +1572,7 @@ if ($lista instanceof mysqli_result) {
                     setDisabled([numeroGironiInput, squadrePerGironeInput], value !== 'girone');
 
                     toggleFinale(showFinale, value, preferredFinale);
-                    toggleQualifiche(hasSelection && value !== 'eliminazione');
+                    toggleQualifiche(hasSelection && value !== 'eliminazione' && value !== 'ottavi_gold_silver');
                     updateTotale();
                     syncFaseDependents();
                 }
@@ -1748,7 +1765,7 @@ function torneoSlugFromFile(fileName = '') {
 
 function resolveFormulaFromConfig(cfg = {}) {
     const rawValue = String(cfg.formato || cfg.formula_torneo || '').trim().toLowerCase();
-    if (rawValue === 'campionato' || rawValue === 'girone' || rawValue === 'eliminazione') {
+    if (rawValue === 'campionato' || rawValue === 'girone' || rawValue === 'ottavi_gold_silver' || rawValue === 'eliminazione') {
         return rawValue;
     }
 
@@ -2038,3 +2055,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
 </body>
 </html>
+
