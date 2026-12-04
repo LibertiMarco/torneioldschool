@@ -1572,11 +1572,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   loadFavorites();
 
-  caricaClassifica();
+  if (FORMATO_TORNEO !== "ottavi_gold_silver") caricaClassifica();
   const faseCalendario = document.getElementById("faseCalendario");
   const giornataSelect = document.getElementById("giornataSelect");
   if (faseCalendario) {
-    faseCalendario.value = "REGULAR";
+    faseCalendario.value = FORMATO_TORNEO === "ottavi_gold_silver" ? "SPAREGGIO" : "REGULAR";
   }
   const prevMarcatoriBtn = document.getElementById("prevMarcatori");
   const nextMarcatoriBtn = document.getElementById("nextMarcatori");
@@ -1587,7 +1587,7 @@ document.addEventListener("DOMContentLoaded", () => {
     caricaCalendario(gVal, faseVal);
   };
 
-  caricaCalendario("", "REGULAR");
+  caricaCalendario("", FORMATO_TORNEO === "ottavi_gold_silver" ? "SPAREGGIO" : "REGULAR");
   caricaSquadrePerRosa();
   caricaMarcatori();
   if (heroImg) {
@@ -1658,6 +1658,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // toggle pill per fase/coppa
   const faseToggle = buildPillToggle(faseSelect);
+  if (FORMATO_TORNEO === "ottavi_gold_silver") {
+    faseSelect.value = "spareggio";
+    faseSelect.dispatchEvent(new Event("change"));
+  }
   const coppaToggle = buildPillToggle(coppaSelect);
   const faseCalendarioToggle = buildPillToggle(faseCalendario);
   const syncCoppaToggle = () => {
@@ -1682,3 +1686,4 @@ document.querySelectorAll(".tab-button").forEach(btn => {
     }
   });
 });
+

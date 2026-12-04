@@ -56,6 +56,7 @@ if ($torneiRes) {
   while ($row = $torneiRes->fetch_assoc()) {
     $slug = preg_replace('/\.(html?|php)$/i', '', $row['filetorneo'] ?? '');
     $torneiDisponibili[] = [
+      'ottavi_gold_silver' => (torneo_stats_get_config($conn, $slug)['formato'] ?? '') === 'ottavi_gold_silver',
       'nome' => $row['nome'] ?: $slug,
       'slug' => $slug,
       'sezione' => strtolower(trim((string)($row['sezione'] ?? 'calcio'))) === 'esport' ? 'esport' : 'calcio',
@@ -2168,7 +2169,7 @@ if (in_array($azione, ['modifica', 'riapri_giocata', 'aggiorna_link'], true)) {
 
   const getPhaseOptionsForTournament = (torneoSlug = '') => {
     const options = [...basePhaseOptions];
-    if (isFormula1Tournament(torneoSlug) && !options.includes('SPAREGGIO')) {
+    if ((isFormula1Tournament(torneoSlug) || torneiMeta.some(t => t.slug === torneoSlug && t.ottavi_gold_silver)) && !options.includes('SPAREGGIO')) {
       options.splice(1, 0, 'SPAREGGIO');
     }
     return options;
@@ -2947,3 +2948,4 @@ if (in_array($azione, ['modifica', 'riapri_giocata', 'aggiorna_link'], true)) {
 <script src="/api/referee-picker.js" data-csrf="<?= htmlspecialchars(csrf_get_token('referee_directory'), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>
+

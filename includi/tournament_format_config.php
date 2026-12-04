@@ -2,7 +2,13 @@
 function tournament_format_config(array $config, array $request): array {
     $format = strtolower(trim((string)($config['formato'] ?? '')));
     $config['formato'] = $format;
-    if ($format === 'campionato') {
+    if ($format === 'ottavi_gold_silver') {
+        $config['totale_squadre'] = $config['spareggio_qualificati'] = 16;
+        $config['qualificati_gold'] = $config['qualificati_silver'] = 8;
+        $config['campionato_squadre'] = $config['numero_gironi'] = $config['squadre_per_girone'] = 0;
+        $config['qualificati_bronzo'] = $config['eliminate'] = 0;
+        $config['fase_finale'] = 'coppe';
+    } elseif ($format === 'campionato') {
         $config['numero_gironi'] = $config['squadre_per_girone'] = 0;
         if ($config['campionato_squadre'] > 0) $config['totale_squadre'] = $config['campionato_squadre'];
     } elseif ($format === 'girone') {
@@ -27,3 +33,4 @@ function tournament_format_config(array $config, array $request): array {
     }
     return $config;
 }
+

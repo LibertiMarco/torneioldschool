@@ -13,7 +13,7 @@ header('Expires: 0');
 // 5) (Opzionale) Aggiorna assetVersion per forzare la cache
 $torneoSlug = $torneoSlug ?? 'TEMPLATE_SLUG';
 $torneoName = $torneoName ?? 'Torneo spareggi';
-$assetVersion = '20261117-spareggi';
+$assetVersion = '20261204-ottavi';
 
 require_once __DIR__ . '/../includi/db.php';
 $torneoConfig = [];
@@ -111,7 +111,10 @@ $spareggioQualificatiSpareggi = $totaleSquadreSpareggi > 0
 $torneoConfig['spareggio_qualificati'] = $spareggioQualificatiSpareggi;
 $torneoConfig['qualificati_gold'] = intdiv($spareggioQualificatiSpareggi, 2);
 $torneoConfig['qualificati_silver'] = intdiv($spareggioQualificatiSpareggi, 2);
-if (!empty($torneoConfig['regole_html'])) {
+$startsWithOttavi = ($torneoConfig['formato'] ?? '') === 'ottavi_gold_silver';
+if ($startsWithOttavi) {
+    if (empty($torneoConfig['regole_html'])) $torneoConfig['regole_html'] = '16 squadre: ottavi di finale. Le 8 vincenti ai quarti Gold, le 8 perdenti ai quarti Silver. Semifinali e finali separate.';
+} elseif (!empty($torneoConfig['regole_html'])) {
     $torneoConfig['regole_html'] = normalizeSpareggiRegoleText(
         (string)$torneoConfig['regole_html'],
         $spareggioQualificatiSpareggi
@@ -536,8 +539,8 @@ if (!empty($torneoConfig['regole_html'])) {
         <label for="faseSelect">Seleziona fase:</label>
         <div class="filtro-fase-selects">
           <select id="faseSelect">
-            <option value="girone" selected>REGULAR SEASON</option>
-            <option value="spareggio">SPAREGGI</option>
+            <?php if (!$startsWithOttavi): ?><option value="girone" selected>REGULAR SEASON</option><?php endif; ?>
+            <option value="spareggio" <?= $startsWithOttavi ? 'selected' : '' ?>><?= $startsWithOttavi ? 'OTTAVI DI FINALE' : 'SPAREGGI' ?></option>
             <option value="eliminazione">ELIMINAZIONE DIRETTA</option>
           </select>
 
@@ -588,7 +591,8 @@ if (!empty($torneoConfig['regole_html'])) {
         <div class="filtro-riga">
           <label for="faseCalendario">Fase:</label>
           <select id="faseCalendario">
-            <option value="REGULAR" selected>Regular</option>
+            <?php if (!$startsWithOttavi): ?><option value="REGULAR" selected>Regular</option><?php endif; ?>
+            <?php if ($startsWithOttavi): ?><option value="SPAREGGIO" selected>Ottavi di finale</option><?php endif; ?>
             <option value="SPAREGGIO">Spareggi</option>
             <?php if ($showGoldCup): ?>
               <option value="GOLD">Gold</option>
@@ -659,7 +663,7 @@ if (!empty($torneoConfig['regole_html'])) {
       const coppaSelect = document.getElementById("coppaSelect");
 
       if (faseSelect && coppaSelect) {
-        faseSelect.value = "girone";
+        faseSelect.value = <?= $startsWithOttavi ? '"spareggio"' : '"girone"' ?>;
         coppaSelect.style.display = "none";
 
         faseSelect.addEventListener("change", () => {
@@ -684,3 +688,4 @@ if (!empty($torneoConfig['regole_html'])) {
 
 </body>
 </html>
+
