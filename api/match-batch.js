@@ -4,7 +4,7 @@
   const iso = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const dayDate = value => new Date(`${value}T12:00:00`);
   const addDays = (date, amount) => { const next = new Date(date); next.setDate(next.getDate() + amount); return next; };
-  function mount({document: doc, matches, availableTeams, initial}) {
+  function mount({document: doc, matches, availableTeams, initial, allowRepeatedTeams = () => false}) {
     const form = doc.getElementById('formCrea'), root = doc.getElementById('batchRows');
     const calendar = doc.getElementById('matchCalendar'), date = doc.getElementById('batchDate');
     const field = doc.getElementById('campoCrea'), count = doc.getElementById('batchCount');
@@ -56,7 +56,7 @@
         row.querySelector('button').disabled = all.length === 1;
         row.querySelectorAll('select').forEach(select => {
           const selected = select.value || select.dataset.initial || ''; delete select.dataset.initial;
-          const used = new Set(all.flatMap(other => [...other.querySelectorAll('select')].filter(input => input !== select).map(input => input.value)));
+          const used = new Set(all.filter(other => !allowRepeatedTeams() || other === row).flatMap(other => [...other.querySelectorAll('select')].filter(input => input !== select).map(input => input.value)));
           select.replaceChildren(new Option('-- Seleziona squadra --', ''));
           teams.forEach(team => { const option = new Option(team, team); option.disabled = used.has(team); select.add(option); });
           select.value = teams.includes(selected) ? selected : '';
