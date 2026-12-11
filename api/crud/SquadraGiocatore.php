@@ -160,6 +160,28 @@ class SquadraGiocatore {
         return $stmt->get_result();
     }
 
+
+    /** Other teams in the destination tournament; goalkeepers are exempt. */
+    public function squadreInConflitto($giocatoreId, $squadraId, $ruolo): array {
+        if (strcasecmp(trim((string)$ruolo), 'Portiere') === 0) return [];
+        $stmt = $this->conn->prepare("
+            SELECT DISTINCT s.nome
+            FROM squadre_giocatori sg
+            JOIN squadre s ON s.id = sg.squadra_id
+            JOIN squadre destinazione ON destinazione.id = ?
+                AND destinazione.torneo = s.torneo
+            WHERE sg.giocatore_id = ? AND s.id <> destinazione.id
+            ORDER BY s.nome
+        ");
+        $stmt->bind_param('ii', $squadraId, $giocatoreId);
+        $stmt->execute();
+        $names = [];
+        $result = $stmt->get_result();
+        while ($row = $result->fetch_assoc()) $names[] = $row['nome'];
+        $stmt->close();
+        return $names;
+    }
+
     public function esisteAssociazione($giocatoreId, $squadraId) {
         $stmt = $this->conn->prepare("SELECT 1 FROM {$this->table} WHERE giocatore_id = ? AND squadra_id = ? LIMIT 1");
         $stmt->bind_param("ii", $giocatoreId, $squadraId);
