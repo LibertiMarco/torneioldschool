@@ -1,4 +1,12 @@
 <?php
+/** Copa del Rey permits different opponents in the round of sixteen. */
+function match_allows_repeated_team(string $tournament, string $phase, string $round): bool
+{
+    return strtolower(preg_replace('/[^a-z0-9]/i', '', $tournament)) === 'copadelrey'
+        && in_array(strtoupper(trim($phase)), ['GOLD', 'SILVER', 'BRONZO'], true)
+        && strtoupper(trim($round)) === 'OTTAVI';
+}
+
 /** Validate the entire request before writing any of its matches. */
 function match_batch_inputs(array $input, array $tournaments, array $teams, array $fields): array
 {
@@ -34,7 +42,8 @@ function match_batch_inputs(array $input, array $tournaments, array $teams, arra
     if ($text($input['partite_count'] ?? '') !== (string)count($rows)) {
         throw new InvalidArgumentException('Elenco partite incompleto. Ricarica e riprova.');
     }
-    $usedTeams = $usedTimes = $result = [];
+    $allowRepeatedTeam = match_allows_repeated_team($tournament, $phase, $text($input['round_eliminazione'] ?? ''));
+    $usedTeams = $usedTimes = $usedPairs = $result = [];
     foreach (array_values($rows) as $index => $row) {
         if (!is_array($row)) throw new InvalidArgumentException('Formato partita non valido.');
         $home = $text($row['squadra_casa'] ?? '');
@@ -45,9 +54,14 @@ function match_batch_inputs(array $input, array $tournaments, array $teams, arra
             throw new InvalidArgumentException($prefix . 'seleziona due squadre del torneo.');
         }
         if ($home === $away) throw new InvalidArgumentException($prefix . 'le squadre non possono coincidere.');
-        if (isset($usedTeams[$home]) || isset($usedTeams[$away])) {
+        if (!$allowRepeatedTeam && (isset($usedTeams[$home]) || isset($usedTeams[$away]))) {
             throw new InvalidArgumentException($prefix . 'una squadra compare in piu partite della stessa giornata.');
         }
+        $pair = [strtolower($home), strtolower($away)];
+        sort($pair);
+        $pairKey = json_encode($pair);
+        if (isset($usedPairs[$pairKey])) throw new InvalidArgumentException($prefix . 'accoppiamento gia inserito.');
+        $usedPairs[$pairKey] = true;
         if (!preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $time)) {
             throw new InvalidArgumentException($prefix . 'inserisci un orario valido.');
         }
