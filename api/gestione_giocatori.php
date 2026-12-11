@@ -426,6 +426,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $currentAction !== 'import' && isse
     $ruoliConsentiti = ['', 'Portiere', 'Difensore', 'Centrocampista', 'Attaccante'];
 
     if ($squadraAssoc && !empty($giocatoriAssoc)) {
+
+        // Check the whole selection before uploading photos or writing associations.
+        $conflicts = [];
+        foreach ($giocatoriAssoc as $giocatoreAssoc) {
+            if ($pivot->esisteAssociazione($giocatoreAssoc, $squadraAssoc)) continue;
+            $ruolo = trim((string)($ruoliAssoc[$giocatoreAssoc] ?? ''));
+            $teams = $pivot->squadreInConflitto($giocatoreAssoc, $squadraAssoc, $ruolo);
+            if ($teams) {
+                $record = $giocatore->getById($giocatoreAssoc);
+                $name = trim(($record['nome'] ?? '') . ' ' . ($record['cognome'] ?? ''));
+                $conflicts[] = ($name !== '' ? $name . ': ' : '') . 'Il giocatore è già presente nella squadra: ' . implode(', ', $teams);
+            }
+        }
+        if ($conflicts) {
+            $_SESSION['player_team_conflicts'] = $conflicts;
+            redirectGestione('associazioni', ['assoc_op' => 'aggiungi']);
+        }
+
         $assocExists = false;
         $fotoAssoc = null;
 
@@ -1469,6 +1487,23 @@ $goalExtraTeamMapJson = htmlspecialchars(
 
 </section>
 </main>
+
+
+<?php
+$playerTeamConflicts = $_SESSION['player_team_conflicts'] ?? [];
+unset($_SESSION['player_team_conflicts']);
+?>
+<?php if (!empty($playerTeamConflicts)): ?>
+<dialog id="playerTeamConflictDialog" aria-labelledby="playerTeamConflictTitle"
+    style="border:2px solid #b91c1c;border-radius:14px;background:#fef2f2;color:#991b1b;max-width:min(520px,85vw);padding:24px;">
+    <h3 id="playerTeamConflictTitle">Giocatore già presente</h3>
+    <?php foreach ($playerTeamConflicts as $conflict): ?>
+        <p><?= htmlspecialchars($conflict, ENT_QUOTES, 'UTF-8') ?></p>
+    <?php endforeach; ?>
+    <form method="dialog"><button autofocus type="submit" class="btn-danger">Chiudi</button></form>
+</dialog>
+<script>document.getElementById('playerTeamConflictDialog').showModal();</script>
+<?php endif; ?>
 
 <div class="modal-overlay hidden" id="confirmModal">
     <div class="modal-window">
