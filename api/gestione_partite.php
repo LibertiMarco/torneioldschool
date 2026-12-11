@@ -658,6 +658,10 @@ function squadraHaGiaPartita(
       strcasecmp($row['squadra_casa'], $ospite) === 0 && strcasecmp($row['squadra_ospite'], $casa) === 0
     );
 
+    if (!$samePair && match_allows_repeated_team((string)$torneo, (string)$fase, $targetRound)) {
+      continue;
+    }
+
     // consenti andata/ritorno sullo stesso accoppiamento per i turni a doppia sfida
     $isTwoLegTarget = round_supports_two_legs($targetRound, $torneo, $fase);
     $isTwoLegRow = round_supports_two_legs($rowRound, $torneo, $fase);
@@ -2251,6 +2255,11 @@ if (in_array($azione, ['modifica', 'riapri_giocata', 'aggiorna_link'], true)) {
     return roundLabelMap[lbl] ? roundLabelMap[lbl] : null;
   };
 
+  const allowsRepeatedTeam = (tournament, phase, round) =>
+    String(tournament).replace(/[^a-z0-9]/gi, '').toLowerCase() === 'copadelrey'
+    && ['GOLD', 'SILVER', 'BRONZO'].includes(String(phase).trim().toUpperCase())
+    && String(round).trim().toUpperCase() === 'OTTAVI';
+
   const populateSquadreFiltrate = () => {
     if (window.tosMatchBatch) { window.tosMatchBatch.refresh(); return; }
     const torneoVal = torneoCrea?.value || '';
@@ -2290,7 +2299,7 @@ if (in_array($azione, ['modifica', 'riapri_giocata', 'aggiorna_link'], true)) {
       }
       teams.forEach(t => occupate.add(t));
     });
-    const disponibili = lista.filter(nome => !occupate.has(nome) || returnAllowed.has(nome));
+    const disponibili = lista.filter(nome => allowsRepeatedTeam(torneoVal, faseVal, roundVal) || !occupate.has(nome) || returnAllowed.has(nome));
     const fill = (sel) => {
       if (!sel) return;
       sel.disabled = false;
@@ -2925,11 +2934,13 @@ if (in_array($azione, ['modifica', 'riapri_giocata', 'aggiorna_link'], true)) {
 
   window.tosMatchBatch = window.TosMatchBatch.mount({
     document, matches: () => partiteData,
+    allowRepeatedTeams: () => allowsRepeatedTeam(torneoCrea?.value, faseCrea?.value, roundCrea?.value),
     availableTeams: () => {
       const tournament = torneoCrea?.value || '';
       const phase = (faseCrea?.value || '').toUpperCase();
       const day = getGiornataTarget();
       if (!tournament || !phase || !day) return [];
+      if (allowsRepeatedTeam(tournament, phase, roundCrea?.value)) return squadreMap[tournament] || [];
       const returning = isTwoLegRound(roundCrea?.value, tournament, phase) && faseLegCrea?.value === 'RITORNO';
       const busy = new Set();
       partiteData.filter(p => p.torneo === tournament && (p.fase || 'REGULAR').toUpperCase() === phase && Number(p.giornata) === Number(day))
