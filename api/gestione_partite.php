@@ -2256,7 +2256,9 @@ if (in_array($azione, ['modifica', 'riapri_giocata', 'aggiorna_link'], true)) {
   };
 
   const allowsRepeatedTeam = (tournament, phase, round) =>
-    String(tournament).replace(/[^a-z0-9]/gi, '').toLowerCase() === 'copadelrey'
+    ['copadelrey', 'copadelrey659cde4d3d6dbc8f'].includes(
+      String(tournament).trim().replace(/\.php$/i, '').replace(/[^a-z0-9]/gi, '').toLowerCase()
+    )
     && ['GOLD', 'SILVER', 'BRONZO'].includes(String(phase).trim().toUpperCase())
     && String(round).trim().toUpperCase() === 'OTTAVI';
 
