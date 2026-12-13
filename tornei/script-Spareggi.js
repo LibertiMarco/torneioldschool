@@ -694,8 +694,8 @@ function mostraClassifica(classifica, partiteGiocate = []) {
     legenda.classList.add("legenda-coppe");
     if (USE_SPAREGGIO_SEEDING) {
       const spareggioBox = `<div class="box playoff-box">Spareggio post Regular Season: ${buildSpareggioPairingsText()}</div>`;
-      const goldBox = GOLD_SPOTS > 0 ? `<div class="box gold-box">Vincenti spareggio: quarti di COPPA GOLD</div>` : "";
-      const silverBox = SILVER_SPOTS > 0 ? `<div class="box silver-box">Perdenti spareggio: quarti di COPPA SILVER</div>` : "";
+      const goldBox = GOLD_SPOTS > 0 ? `<div class="box gold-box">Vincenti spareggio: ${GOLD_SPOTS === 4 ? 'semifinali' : 'quarti'} di COPPA GOLD</div>` : "";
+      const silverBox = SILVER_SPOTS > 0 ? `<div class="box silver-box">Perdenti spareggio: ${SILVER_SPOTS === 4 ? 'semifinali' : 'quarti'} di COPPA SILVER</div>` : "";
       legenda.innerHTML = `${spareggioBox}${goldBox}${silverBox}`;
     } else {
       const goldText = USE_GROUP_TABLES && GOLD_PER_GROUP > 0

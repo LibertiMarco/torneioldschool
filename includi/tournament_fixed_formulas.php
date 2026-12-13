@@ -10,6 +10,8 @@ function tournament_fixed_formula(string $slug): array
         'laliga' => ['totale_squadre' => 16, 'campionato_squadre' => 16,
             'spareggio_qualificati' => 16, 'qualificati_gold' => 8,
             'qualificati_silver' => 8, 'qualificati_bronzo' => 0],
+        'conferenceleague' => ['spareggio_qualificati' => 8, 'qualificati_gold' => 4,
+            'qualificati_silver' => 4, 'qualificati_bronzo' => 0],
         default => [],
     };
 }
@@ -26,6 +28,10 @@ function tournament_apply_fixed_formula(array $config, string $slug): array
     $body = strtolower($slug) === 'laliga'
         ? 'Tutte le 16 squadre disputano uno spareggio dopo la Regular Season: 1 vs 16, 2 vs 15, 3 vs 14, 4 vs 13, 5 vs 12, 6 vs 11, 7 vs 10, 8 vs 9. Le 8 vincenti accedono ai quarti di Coppa Gold; le 8 perdenti ai quarti di Coppa Silver.'
         : 'Le squadre dal 1° al 16° posto accedono alla Coppa Gold. Dal 17° al 20° posto accedono alla Coppa Silver. Le ultime due, 21ª e 22ª, accedono alla Coppa Bronzo.';
+    if (strtolower($slug) === 'conferenceleague') {
+        $title = 'Fase 2 - Spareggio';
+        $body = 'Le prime 8 squadre disputano uno spareggio dopo la Regular Season: 1 vs 8, 2 vs 7, 3 vs 6, 4 vs 5. Le 4 vincenti accedono alle semifinali di Coppa Gold; le 4 perdenti alle semifinali di Coppa Silver.';
+    }
     // Preserve the other rules, including match duration, awards and schedule.
     foreach (['regole_html', 'regole'] as $field) {
         $text = (string)($config[$field] ?? '');

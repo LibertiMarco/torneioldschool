@@ -13,7 +13,7 @@ header('Expires: 0');
 // 5) (Opzionale) Aggiorna assetVersion per forzare la cache
 $torneoSlug = $torneoSlug ?? 'TEMPLATE_SLUG';
 $torneoName = $torneoName ?? 'Torneo spareggi';
-$assetVersion = '20261204-ottavi';
+$assetVersion = '20261213-spareggi8';
 
 require_once __DIR__ . '/../includi/db.php';
 $torneoConfig = [];
@@ -57,11 +57,12 @@ function buildSpareggiSpareggioPairingsText(int $spots): string
 function buildSpareggiSpareggioBlock(int $spots): string
 {
     $pairings = buildSpareggiSpareggioPairingsText($spots);
+    $cupRound = $spots === 8 ? 'alle semifinali' : 'ai quarti';
 
     return implode("\n", [
         'Fase 2 - Spareggio: A fine Regular Season le prime ' . $spots . ' squadre disputano uno spareggio con accoppiamenti ' . $pairings . '.',
-        'Le vincenti accedono ai quarti di Coppa Gold.',
-        'Le perdenti accedono ai quarti di Coppa Silver.',
+        'Le vincenti accedono ' . $cupRound . ' di Coppa Gold.',
+        'Le perdenti accedono ' . $cupRound . ' di Coppa Silver.',
     ]);
 }
 
@@ -105,9 +106,11 @@ $totaleSquadreSpareggi = max(
     (int)($torneoConfig['totale_squadre'] ?? 0),
     (int)($torneoConfig['campionato_squadre'] ?? 0)
 );
+$spareggioLimiteSpareggi = (int)($torneoConfig['spareggio_qualificati'] ?? 16);
+if ($spareggioLimiteSpareggi <= 0) { $spareggioLimiteSpareggi = 16; }
 $spareggioQualificatiSpareggi = $totaleSquadreSpareggi > 0
-    ? min(16, $totaleSquadreSpareggi)
-    : 16;
+    ? min($spareggioLimiteSpareggi, $totaleSquadreSpareggi)
+    : $spareggioLimiteSpareggi;
 $torneoConfig['spareggio_qualificati'] = $spareggioQualificatiSpareggi;
 $torneoConfig['qualificati_gold'] = intdiv($spareggioQualificatiSpareggi, 2);
 $torneoConfig['qualificati_silver'] = intdiv($spareggioQualificatiSpareggi, 2);
