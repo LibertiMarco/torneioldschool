@@ -12,7 +12,7 @@ window.MatchdayRenderer = (() => {
     {aliases: ['premierleague', 'premiership'], primary: '#37003c', secondary: '#00ff85', accent: '#37003c'},
     {aliases: ['bundesliga'], primary: '#d20515', secondary: '#202020', accent: '#d20515'},
     {aliases: ['ligaportugal', 'primeiraliga'], primary: '#006b46', secondary: '#e9c348', accent: '#006b46'},
-    {competition: 'primera-argentina', aliases: ['primeradivision', 'ligaprofesionalargentina', 'ligaprofesionaldefutbol', 'ligaargentina'], primary: '#002b49', secondary: '#75aadb', accent: '#b99b52'},
+    {competition: 'primera-argentina', aliases: ['primeradivision', 'primieradivision', 'ligaprofesionalargentina', 'ligaprofesionaldefutbol', 'ligaargentina'], primary: '#002b49', secondary: '#75aadb', accent: '#b99b52'},
     {aliases: ['laliga', 'ligasantander', 'ligaespanola'], primary: '#ff4b44', secondary: '#242424', accent: '#ff4b44'},
     {aliases: ['ligue1', 'ligue2'], primary: '#12233f', secondary: '#245bff', accent: '#245bff'},
     {aliases: ['seriea'], primary: '#0055b8', secondary: '#00a8e0', accent: '#0055b8'},
@@ -27,8 +27,10 @@ window.MatchdayRenderer = (() => {
   const normalizeName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function tournamentTheme(tournament) {
     // Keep this generated tournament's identity even when its display name changes.
-    const code = String(tournament.codice || '').replace(/\.php$/i, '').toLowerCase();
-    if (code === 'primera-division-ecb7c6da1e8a0c7a') {
+    const isPrimeraArgentina = [tournament.filetorneo, tournament.codice].some(value =>
+      String(value || '').trim().split('/').pop().replace(/\.php$/i, '').toLowerCase() === 'primera-division-ecb7c6da1e8a0c7a'
+    );
+    if (isPrimeraArgentina) {
       return palettes.find(item => item.competition === 'primera-argentina');
     }
     const name = normalizeName(tournament.nome), compact = name.replace(/[^a-z0-9]/g, '');

@@ -231,6 +231,7 @@ try {
             p.id,
             p.torneo AS torneo_codice,
             t.id AS torneo_id,
+            t.filetorneo AS torneo_filetorneo,
             COALESCE(t.nome, p.torneo) AS torneo_nome,
             p.squadra_casa,
             sc.id AS squadra_casa_id,
@@ -350,6 +351,7 @@ try {
                 'id' => $tournamentId,
                 'nome' => (string)$row['torneo_nome'],
                 'codice' => (string)$row['torneo_codice'],
+                'filetorneo' => (string)($row['torneo_filetorneo'] ?? ''),
                 'coppe' => [],
                 'ha_partite_nel_giorno' => false,
                 'gruppi' => [],
@@ -489,6 +491,7 @@ try {
                 'nome' => $tournament['nome'],
                 'grafiche' => $graphics,
                 'codice' => $tournament['codice'],
+                'filetorneo' => $tournament['filetorneo'],
                 'coppe' => array_keys($tournament['coppe']),
             ];
         }
