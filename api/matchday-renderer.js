@@ -26,6 +26,11 @@ window.MatchdayRenderer = (() => {
   ];
   const normalizeName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function tournamentTheme(tournament) {
+    // Keep this generated tournament's identity even when its display name changes.
+    const code = String(tournament.codice || '').replace(/\.php$/i, '').toLowerCase();
+    if (code === 'primera-division-ecb7c6da1e8a0c7a') {
+      return palettes.find(item => item.competition === 'primera-argentina');
+    }
     const name = normalizeName(tournament.nome), compact = name.replace(/[^a-z0-9]/g, '');
     const palette = palettes.find(item => item.aliases.some(alias => compact.includes(alias.replace(/[^a-z0-9]/g, ''))));
     if (palette) return palette;
