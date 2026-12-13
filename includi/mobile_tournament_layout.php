@@ -17,6 +17,10 @@ function mobile_tournament_layout(string $slug): array
             break;
         }
     }
+    // Conference League uses the shared page even if an old generated script remains.
+    if (strtolower($slug) === 'conferenceleague') {
+        $source = (string)file_get_contents(__DIR__ . '/../tornei/script-Spareggi.js');
+    }
     if ($source === '') {
         $source = (string)file_get_contents(__DIR__ . '/../tornei/' . (strtolower($slug) === 'laliga' ? 'script-Spareggi.js' : 'script-TorneoTemplate.js'));
     }

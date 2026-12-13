@@ -217,6 +217,12 @@ function creaFileTorneoDaTemplate($nomeTorneo, $slug, $formulaTorneo = '', $fase
         return;
     }
 
+    if (strcasecmp($slug, 'ConferenceLeague') === 0) {
+        $page = "<?php\n\$torneoSlug = 'ConferenceLeague';\n\$torneoName = " . var_export($nomePulito, true) . ";\nrequire __DIR__ . '/TorneoSpareggi.php';\n";
+        file_put_contents($baseDir . '/ConferenceLeague.php', $page);
+        return;
+    }
+
     if (strcasecmp($slug, 'LaLiga') === 0) {
         file_put_contents($baseDir . '/LaLiga.php', "<?php\n\$torneoSlug = 'LaLiga';\n\$torneoName = 'La Liga';\nrequire __DIR__ . '/TorneoSpareggi.php';\n");
         return;
