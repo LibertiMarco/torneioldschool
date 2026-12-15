@@ -385,8 +385,8 @@
         const win=winner(pair.games,'');
         const loss=win ? key(win.name)===key(pair.home) ? pair.away : pair.home : '';
         const winCup=mixed?'Silver':'Gold',lossCup=mixed?'Bronzo':'Silver';
-        card.append(element('p','spareggio-gold',win ? `${win.name} → Coppa ${winCup}` : `Vincente spareggio ${index+1} → Coppa Gold`));
-        card.append(element('p','spareggio-silver',loss ? `${loss} → Coppa ${lossCup}` : `Perdente spareggio ${index+1} → Coppa Silver`));
+        card.append(element('p','spareggio-gold',win ? `${win.name} → Coppa ${winCup}` : `Vincente spareggio ${index+1} → Coppa ${winCup}`));
+        card.append(element('p','spareggio-silver',loss ? `${loss} → Coppa ${lossCup}` : `Perdente spareggio ${index+1} → Coppa ${lossCup}`));
         grid.append(card);
       });
       container.append(grid);
