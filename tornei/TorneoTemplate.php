@@ -735,6 +735,7 @@ if (!empty($torneoConfig['regole_html'])) {
         <div class="filtro-fase-selects">
           <select id="faseSelect">
             <?php if (!$isDirectKnockout): ?><option value="girone" selected>REGULAR SEASON</option><?php endif; ?>
+            <?php if (!empty($torneoConfig['spareggio_start'])): ?><option value="spareggio">SPAREGGI</option><?php endif; ?>
             <option value="eliminazione">ELIMINAZIONE DIRETTA</option>
           </select>
 
@@ -790,6 +791,7 @@ if (!empty($torneoConfig['regole_html'])) {
           <select id="faseCalendario">
             <?php if (!$isDirectKnockout): ?><option value="REGULAR" selected>Regular</option><?php endif; ?>
             <?php if ($showGoldCup): ?>
+              <?php if (!empty($torneoConfig['spareggio_start'])): ?><option value="SPAREGGIO">Spareggi</option><?php endif; ?>
               <option value="GOLD">Gold</option>
             <?php endif; ?>
             <?php if ($showSilverCup): ?>
