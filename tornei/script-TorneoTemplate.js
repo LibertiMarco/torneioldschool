@@ -115,6 +115,7 @@ function normalizeTeamLookupName(value = "") {
 }
 
 function getCupClassByPosition(position, ranges = SINGLE_CUP_RANGES) {
+  if (Number(CONFIG.spareggio_start)===17 && position>=17 && position<=24) return "playoff-row";
   const range = ranges.find(entry => position >= entry.start && position <= entry.end);
   return range ? `${range.key}-row` : "";
 }
@@ -132,6 +133,7 @@ function getCupLabel(cupKey = "gold") {
 }
 
 function buildCupLegendText(range, grouped = false) {
+  if (Number(CONFIG.spareggio_start)===17 && range.key!=="gold") return "17-24: SPAREGGI → semifinali Silver / Bronzo";
   if (grouped) {
     const prefix = range.start === 1 ? "Prime" : "Successive";
     return `${prefix} ${range.spots} di ogni girone: ${range.label}`;
@@ -1531,6 +1533,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
       caricaPlayoff(coppaSelect.value);
 
+    } else if (faseSelect.value === "spareggio") {
+      removeCoppeLegend();
+      classificaWrapper.style.display = "none";
+      playoffContainer.style.display = "block";
+      window.caricaSpareggio();
     } else {
       playoffContainer.style.display = "none";
       classificaWrapper.style.display = "block";

@@ -155,17 +155,30 @@
       return {name,logo,label:`${phase==='GOLD' ? 'Vincente' : 'Perdente'} spareggio ${i+1}`};
     });
   }
-  function spareggioPairs(teams,matches,spots=16) {
+  function spareggioPairs(teams,matches,spots=16,start=1) {
     const groups=new Map();
     for(const game of matches.filter(m=>phaseKey(m.fase)==='SPAREGGIO')) {
       const pair=[key(game.squadra_casa),key(game.squadra_ospite)].sort().join('|');
       if(!groups.has(pair)) groups.set(pair,[]);
       groups.get(pair).push(game);
     }
-    if(groups.size) return [...groups.values()].map(games=>({games,home:games[0].squadra_casa,away:games[0].squadra_ospite,projected:false}));
+    if(start===1 && groups.size) return [...groups.values()].map(games=>({games,home:games[0].squadra_casa,away:games[0].squadra_ospite,projected:false}));
     return Array.from({length:Math.floor(spots/2)},(_,i)=>({games:[],
-      home:teams[i]?.nome || `${i+1}ª in classifica`,
-      away:teams[spots-i-1]?.nome || `${spots-i}ª in classifica`,projected:true}));
+      home:teams[start-1+i]?.nome || `${start+i}ª in classifica`,
+      away:teams[start+spots-i-2]?.nome || `${start+spots-i-1}ª in classifica`,projected:true})).map(pair=>{
+      const games=[...groups.values()].find(g=>[key(g[0].squadra_casa),key(g[0].squadra_ospite)].sort().join('|')===[key(pair.home),key(pair.away)].sort().join('|'));
+      return games ? {...pair,games,projected:false} : pair;
+    });
+  }
+  function mixedSeeds(tables,matches,phase,config,ranges) {
+    if (phase==='GOLD') return selectSeeds(tables,[{key:'GOLD',start:1,spots:16}],phase);
+    const pairs=spareggioPairs(tables[0].teams,matches,8,17);
+    return pairs.map((pair,i)=>{
+      const win=winner(pair.games,'');
+      const name=win ? (phase==='SILVER' ? win.name : key(win.name)===key(pair.home) ? pair.away : pair.home) : '';
+      const team=tables[0].teams.find(t=>key(t.nome)===key(name));
+      return {name,logo:team?.logo || '',label:`${phase==='SILVER'?'Vincente':'Perdente'} spareggio ${i+1}`};
+    });
   }
   function legacySetup(teams, regular, info, order) {
     const layout=info.mobile_layout || {}, config={...info.config,...layout.config_overrides};
@@ -236,12 +249,12 @@
     }
     const playIn=layout.spareggio===true || Number(config.spareggio_qualificati)>0;
     const range=setup.ranges.find(r=>phaseKey(r.key)===phase);
-    const seeds=playIn && ['GOLD','SILVER'].includes(phase)
+    const seeds=Number(config.spareggio_start)===17 ? mixedSeeds(setup.tables,matches,phase,config,setup.ranges) : playIn && ['GOLD','SILVER'].includes(phase)
       ? spareggioSeeds(matches,phase,range?.spots || Math.floor(Number(config.spareggio_qualificati || 16)/2))
       : selectSeeds(setup.tables,setup.ranges,phase,format==='eliminazione'?total:0);
     return {info,games:build(seeds,matches,phase)};
   }
-  const api={build,seedOrder,selectSeeds,spareggioSeeds,spareggioPairs,roundKey,labels,loadProjection,winner};
+  const api={build,seedOrder,selectSeeds,spareggioSeeds,spareggioPairs,mixedSeeds,roundKey,labels,loadProjection,winner};
   if (typeof module !== 'undefined') module.exports=api;
   if (typeof window === 'undefined') return;
   window.TosCupBracket=api;
@@ -293,7 +306,8 @@
       const playIn=info.mobile_layout?.spareggio===true || Number(info.config?.spareggio_qualificati)>0
         || (typeof USE_SPAREGGIO_SEEDING!=='undefined' && USE_SPAREGGIO_SEEDING);
       const range=ranges.find(r=>phaseKey(r.key)===phase);
-      const seeds=playIn && ['GOLD','SILVER'].includes(phase)
+      const config={...info.config,...info.mobile_layout?.config_overrides};
+      const seeds=Number(config.spareggio_start)===17 ? mixedSeeds(tables,matches,phase,config,ranges) : playIn && ['GOLD','SILVER'].includes(phase)
         ? spareggioSeeds(matches,phase,range?.spots || 8)
         : selectSeeds(tables,ranges,phase,direct ? (typeof TEAM_COUNT!=='undefined' ? TEAM_COUNT : teams.length) : 0);
       paint(container,build(seeds,matches,phase),phase,slug,playIn);
@@ -321,11 +335,12 @@
       if(current!==visit)return;
       const matches=flatten(all),config={...info.config,...info.mobile_layout?.config_overrides};
       const spots=Number(config.spareggio_qualificati || 16);
-      const pairs=spareggioPairs(standingsOrder(teams,matches),matches,spots);
-      container.replaceChildren(element('h3','bracket-titolo','Spareggi · Accesso a Gold e Silver'));
+      const pairs=spareggioPairs(standingsOrder(teams,matches),matches,spots,Number(config.spareggio_start || 1));
+      const mixed=Number(config.spareggio_start)===17;
+      container.replaceChildren(element('h3','bracket-titolo',mixed ? 'Spareggi · Accesso a Silver e Bronzo' : 'Spareggi · Accesso a Gold e Silver'));
       container.append(element('p','cup-note',pairs.some(p=>p.projected)
         ? 'Accoppiamenti provvisori secondo la classifica attuale. Date e orari da programmare.'
-        : 'Accoppiamenti programmati. Le vincenti accedono alla Gold e le perdenti alla Silver.'));
+        : mixed ? 'Le vincenti accedono alle semifinali Silver e le perdenti alle semifinali Bronzo.' : 'Accoppiamenti programmati. Le vincenti accedono alla Gold e le perdenti alla Silver.'));
       const logos=new Map(teams.map(team=>[key(team.nome),team.logo]));
       const teamRow=(name,games)=>{
         const row=element('div','spareggio-team');
@@ -369,14 +384,15 @@
         }
         const win=winner(pair.games,'');
         const loss=win ? key(win.name)===key(pair.home) ? pair.away : pair.home : '';
-        card.append(element('p','spareggio-gold',win ? `${win.name} → Coppa Gold` : `Vincente spareggio ${index+1} → Coppa Gold`));
-        card.append(element('p','spareggio-silver',loss ? `${loss} → Coppa Silver` : `Perdente spareggio ${index+1} → Coppa Silver`));
+        const winCup=mixed?'Silver':'Gold',lossCup=mixed?'Bronzo':'Silver';
+        card.append(element('p','spareggio-gold',win ? `${win.name} → Coppa ${winCup}` : `Vincente spareggio ${index+1} → Coppa ${winCup}`));
+        card.append(element('p','spareggio-silver',loss ? `${loss} → Coppa ${lossCup}` : `Perdente spareggio ${index+1} → Coppa ${lossCup}`));
         grid.append(card);
       });
       container.append(grid);
       const actions=element('div','spareggi-actions');
-      for(const cup of ['gold','silver']) {
-        const button=element('button','',`Apri Coppa ${cup==='gold'?'Gold':'Silver'}`);
+      for(const cup of mixed ? ['silver','bronze'] : ['gold','silver']) {
+        const button=element('button','',`Apri Coppa ${cup==='gold'?'Gold':cup==='silver'?'Silver':'Bronzo'}`);
         button.type='button';button.onclick=()=>render(cup);actions.append(button);
       }
       container.append(actions);
