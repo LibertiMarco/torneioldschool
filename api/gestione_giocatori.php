@@ -648,7 +648,8 @@ $goalExtraTeamMap = [];
 $goalExtraAssocSql = "
     SELECT sg.giocatore_id, s.id AS squadra_id, s.nome AS squadra_nome, s.torneo,
            g.nome AS giocatore_nome, g.cognome AS giocatore_cognome,
-           COALESCE(sg.ruolo, g.ruolo) AS ruolo, sg.is_captain
+           COALESCE(sg.ruolo, g.ruolo) AS ruolo, sg.is_captain,
+           COALESCE(NULLIF(sg.foto, ''), g.foto) AS foto
     FROM squadre_giocatori sg
     JOIN squadre s ON s.id = sg.squadra_id
     JOIN giocatori g ON g.id = sg.giocatore_id
@@ -672,6 +673,7 @@ if ($goalExtraAssocRes instanceof mysqli_result) {
             'torneo' => (string)$row['torneo'],
             'squadra' => (string)$row['squadra_nome'],
             'giocatore' => trim($row['giocatore_cognome'] . ' ' . $row['giocatore_nome']),
+            'foto' => (string)($row['foto'] ?? ''),
             'portiere' => (bool)preg_match('/portiere|\\bgk\\b|^p$/i', (string)$row['ruolo']),
             'capitano' => (bool)$row['is_captain'],
         ];
@@ -1173,7 +1175,7 @@ $goalExtraTeamMapJson = htmlspecialchars(
 <div class="form-group"><label for="replacementSearch">Cerca il sostituto</label><input type="search" id="replacementSearch" placeholder="Nome o cognome"></div>
 <div class="form-group"><label for="replacementNew">Giocatore sostituto</label>
 <select name="entrante_id" id="replacementNew" required><option value="">-- Seleziona sostituto --</option>
-<?php foreach ($giocatori as $g): ?><option value="<?= (int)$g['id'] ?>"><?= htmlspecialchars(trim($g['cognome'] . ' ' . $g['nome'])) ?></option><?php endforeach; ?>
+<?php foreach ($giocatori as $g): ?><option value="<?= (int)$g['id'] ?>" data-photo="<?= htmlspecialchars((string)($g['foto'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(trim($g['cognome'] . ' ' . $g['nome'])) ?></option><?php endforeach; ?>
 </select><small>Il sostituto deve essere un giocatore esistente e non deve essere già presente nella squadra.</small></div>
 <button type="submit" class="btn-primary">Sostituisci e trasferisci statistiche</button>
 </form>
@@ -1727,6 +1729,13 @@ const replacementTeams = <?= json_encode($goalExtraTeamMap, JSON_HEX_TAG | JSON_
 const replacementTournament = document.getElementById('replacementTournament');
 const replacementTeam = document.getElementById('replacementTeam');
 const replacementNew = document.getElementById('replacementNew');
+const replacementCandidates = document.createElement('div');
+replacementCandidates.className = 'replacement-roster';
+replacementCandidates.setAttribute('role', 'group');
+replacementCandidates.setAttribute('aria-label', 'Giocatore sostituto');
+replacementNew.after(replacementCandidates);
+replacementNew.hidden = true;
+replacementNew.required = false;
 const replacementRoster = document.getElementById('replacementRoster');
 const replacementRosterSearch = document.getElementById('replacementRosterSearch');
 const replacementRosterCount = document.getElementById('replacementRosterCount');
@@ -1774,7 +1783,7 @@ function refreshReplacementRoster() {
             const badge = document.createElement('span'); badge.className = 'replacement-badge goalkeeper';
             badge.textContent = 'Portiere'; badges.append(badge);
         }
-        row.append(radio, name, badges); replacementRoster.append(row);
+        row.append(radio, createAssocPlayerPhoto({foto: p.foto, nome: p.giocatore, cognome: ''}), name, badges); replacementRoster.append(row);
     });
     renderReplacementRoster();
     filterReplacementPlayers();
@@ -1787,6 +1796,29 @@ function filterReplacementPlayers() {
         o.hidden = !!o.value && (member || !o.text.toLocaleLowerCase().includes(query));
     });
     if (replacementNew.selectedOptions[0]?.disabled || replacementNew.selectedOptions[0]?.hidden) replacementNew.value = '';
+    replacementCandidates.replaceChildren();
+    [...replacementNew.options].filter(o => o.value && !o.disabled && !o.hidden).forEach(option => {
+        const row = document.createElement('label');
+        row.className = 'replacement-player';
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'replacement_candidate';
+        radio.value = option.value;
+        radio.required = true;
+        radio.checked = replacementNew.value === option.value;
+        radio.addEventListener('change', () => { replacementNew.value = option.value; });
+        const name = document.createElement('span');
+        name.className = 'replacement-player-name';
+        name.textContent = option.text;
+        row.append(radio, createAssocPlayerPhoto({foto: option.dataset.photo, nome: option.text, cognome: ''}), name);
+        replacementCandidates.append(row);
+    });
+    if (!replacementCandidates.childElementCount) {
+        const empty = document.createElement('p');
+        empty.className = 'assoc-empty';
+        empty.textContent = 'Nessun sostituto trovato.';
+        replacementCandidates.append(empty);
+    }
 }
 replacementTournament.addEventListener('change', () => {
     replacementTeam.replaceChildren(new Option('-- Seleziona squadra --', ''));
@@ -1799,10 +1831,12 @@ replacementTournament.addEventListener('change', () => {
 replacementTeam.addEventListener('change', refreshReplacementRoster);
 replacementRosterSearch.addEventListener('input', renderReplacementRoster);
 document.getElementById('replacementSearch').addEventListener('input', filterReplacementPlayers);
+filterReplacementPlayers();
 document.getElementById('replacementForm').addEventListener('submit', e => {
     const selected = replacementRoster.querySelector('input:checked');
     if (!selected) { e.preventDefault(); replacementRoster.focus(); return; }
     const oldName = replacementRosterPlayers.find(p => p.playerId === selected.value)?.giocatore;
+    if (!replacementNew.value) { e.preventDefault(); document.getElementById('replacementSearch').focus(); return; }
     const newName = replacementNew.selectedOptions[0]?.text;
     if (!confirm(`Sostituire ${oldName} con ${newName} nella squadra selezionata e in tutti i suoi referti precedenti, mantenendo le statistiche?`)) e.preventDefault();
 });
