@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includi/tournament_completion.php";
 require_once __DIR__ . '/../includi/admin_guard.php';
 
 require_once __DIR__ . '/../includi/db.php';
@@ -1045,6 +1046,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               ricostruisci_classifica_da_partite($conn, $torneo);
             }
             $semifinaliMessage = all_in_one_after_result($conn, $id);
+            tournament_sync_after_match($conn, $id);
             if ($semifinaliMessage !== '') $successo .= ' ' . $semifinaliMessage;
             inviaNotificaEsito($conn, $id, [
               'partita_id' => $id,
@@ -2961,4 +2963,5 @@ if (in_array($azione, ['modifica', 'riapri_giocata', 'aggiorna_link'], true)) {
 <script src="/api/referee-picker.js" data-csrf="<?= htmlspecialchars(csrf_get_token('referee_directory'), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>
+
 

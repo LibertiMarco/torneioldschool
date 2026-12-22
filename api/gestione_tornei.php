@@ -562,6 +562,8 @@ $requestedAdminAction = normalizeAdminActionValue($_GET['action'] ?? 'crea');
 $isEsportContext = $requestedSezione === 'esport';
 $dashboardTitle = $isEsportContext ? 'Gestione Tornei ESPORT' : 'Gestione Tornei';
 $torneiRows = [];
+require_once __DIR__ . "/../includi/tournament_completion.php";
+tournament_sync_completion($conn);
 $lista = $torneo->getAll();
 if ($lista instanceof mysqli_result) {
     while ($row = $lista->fetch_assoc()) {
@@ -2061,4 +2063,5 @@ document.addEventListener('DOMContentLoaded', () => {
 
 </body>
 </html>
+
 

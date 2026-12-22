@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includi/tournament_completion.php";
 require_once __DIR__ . '/../includi/db.php';
 require_once __DIR__ . '/../includi/security.php';
 require_once __DIR__ . '/../includi/user_features.php';
@@ -646,6 +647,7 @@ if ($azione === 'save_bulk') {
     }
 
     $semifinaliMessage = all_in_one_after_result($conn, $partitaId);
+    tournament_sync_after_match($conn, $partitaId);
     inviaNotificaEsito($conn, $partitaId, $infoClassifica ?? null);
     echo json_encode(['success' => true, 'message' => trim(($finalizza ? 'Partita finalizzata. ' : 'Distinta salvata. ') . $semifinaliMessage)]);
     exit;
@@ -718,6 +720,7 @@ if ($azione === 'add') {
     $infoClassifica = aggiornaGolPartita($conn, $partita_id, $ultimaStatistica);
     aggiornaClassificaDaInfo($conn, $infoClassifica);
     all_in_one_after_result($conn, $partita_id);
+    tournament_sync_after_match($conn, $partita_id);
     inviaNotificaEsito($conn, $partita_id, $infoClassifica);
 
     echo json_encode(["success" => true, "message" => "Statistica aggiunta"]);
@@ -766,6 +769,7 @@ if ($azione === 'edit') {
       $infoClassifica = aggiornaGolPartita($conn, (int)$rPrev['partita_id']);
       aggiornaClassificaDaInfo($conn, $infoClassifica);
       all_in_one_after_result($conn, (int)$rPrev['partita_id']);
+      tournament_sync_after_match($conn, (int)$rPrev['partita_id']);
       inviaNotificaEsito($conn, (int)$rPrev['partita_id'], $infoClassifica);
     }
     exit;
@@ -805,6 +809,7 @@ if ($azione === 'delete') {
         $infoClassifica = aggiornaGolPartita($conn, $partitaId);
         aggiornaClassificaDaInfo($conn, $infoClassifica);
         all_in_one_after_result($conn, $partitaId);
+        tournament_sync_after_match($conn, $partitaId);
         $conn->commit();
     } catch (Throwable $error) {
         $conn->rollback();
@@ -816,4 +821,5 @@ if ($azione === 'delete') {
 
 /* ========================================================== */
 echo json_encode(["error" => "Azione non valida"]);
+
 
