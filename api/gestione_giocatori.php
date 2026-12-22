@@ -359,9 +359,15 @@ if (!empty($torneiStatusBySlug)) {
 
 // --- CREA ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $currentAction !== 'import' && isset($_POST['crea'])) {
-    $nome = trim($_POST['nome']);
-    $cognome = trim($_POST['cognome']);
-    if ($giocatore->esistePerNomeCognome($nome, $cognome)) {
+    $nome = Giocatore::formattaNome((string)$_POST['nome']);
+    $cognome = Giocatore::formattaNome((string)$_POST['cognome']);
+    $duplicato = $giocatore->esistePerNomeCognome($nome, $cognome);
+    if (isset($_POST['verifica_omonimo'])) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['duplicate' => $duplicato]);
+        exit;
+    }
+    if ($duplicato && ($_POST['conferma_omonimo'] ?? '') !== '1') {
         redirectGestione('crea', ['duplicate' => 1]);
     }
     $fotoPath = salvaFotoGiocatore($nome, $cognome, 'foto_upload');
@@ -1080,6 +1086,7 @@ $goalExtraTeamMapJson = htmlspecialchars(
 <!-- ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ FORM CREA -->
 <form method="POST" class="admin-form form-crea" enctype="multipart/form-data">
 <?= csrf_field('admin_giocatori') ?>
+<input type="hidden" name="conferma_omonimo" value="0">
 <h2>Crea giocatore</h2>
 
 <div class="form-group">
@@ -1540,6 +1547,43 @@ unset($_SESSION['player_team_conflicts']);
 const selectAzione = document.getElementById('azione');
 const currentActionInput = document.getElementById('currentAction');
 const formCrea = document.querySelector('.form-crea');
+const duplicateDialog = document.createElement('dialog');
+duplicateDialog.innerHTML = '<form method="dialog"><p></p><button value="cancel">Annulla</button> <button value="continue">Continua</button></form>';
+document.body.appendChild(duplicateDialog);
+let checkingDuplicate = false;
+formCrea.addEventListener('submit', async event => {
+    if (formCrea.elements.conferma_omonimo.value === '1') return;
+    event.preventDefault();
+    if (checkingDuplicate) return;
+    checkingDuplicate = true;
+    const submitter = event.submitter;
+    try {
+        const data = new FormData(formCrea);
+        data.delete('foto_upload');
+        data.set('crea', '1');
+        data.set('verifica_omonimo', '1');
+        const response = await fetch(formCrea.action, {method: 'POST', body: data});
+        if (!response.ok) throw new Error('Verifica non disponibile');
+        const result = await response.json();
+        if (typeof result.duplicate !== 'boolean') throw new Error('Risposta non valida');
+        if (result.duplicate) {
+            duplicateDialog.querySelector('p').textContent = `Il giocatore ${formCrea.elements.nome.value.trim()} ${formCrea.elements.cognome.value.trim()} già esiste, sei sicuro di volerlo creare?`;
+            const proceed = new Promise(resolve => duplicateDialog.addEventListener('close', () => resolve(duplicateDialog.returnValue === 'continue'), {once: true}));
+            duplicateDialog.returnValue = 'cancel';
+            duplicateDialog.showModal();
+            duplicateDialog.querySelector('[value="cancel"]').focus();
+            if (!await proceed) return;
+        }
+        formCrea.elements.conferma_omonimo.value = '1';
+        formCrea.requestSubmit(submitter);
+    } catch (error) {
+        window.alert('Impossibile verificare gli omonimi. Riprova.');
+    } finally {
+        checkingDuplicate = false;
+        formCrea.elements.conferma_omonimo.value = '0';
+    }
+});
+
 const formModifica = document.querySelector('.form-modifica');
 const formElimina = document.querySelector('.form-elimina');
 const formAssociazioni = document.querySelector('.form-associazioni');
@@ -2025,6 +2069,18 @@ function syncAssocHiddenSelect() {
     updateCaptainAvailability();
 }
 
+function createAssocPlayerPhoto(player) {
+    const photo = document.createElement("img");
+    photo.src = player.foto || "/img/giocatori/Unknown.jpg";
+    photo.alt = "Foto di " + buildPlayerLabel(player, "cognome");
+    photo.width = 44;
+    photo.height = 44;
+    photo.loading = "lazy";
+    photo.style.cssText = "object-fit:cover;border-radius:50%;flex-shrink:0";
+    photo.addEventListener("error", () => { photo.src = "/img/giocatori/Unknown.jpg"; }, {once: true});
+    return photo;
+}
+
 function renderAssocSelectedPlayers() {
     if (!assocSelectedPlayers) return;
     assocSelectedPlayers.innerHTML = "";
@@ -2074,7 +2130,7 @@ function renderAssocSelectedPlayers() {
         remove.dataset.playerId = player.id;
         remove.textContent = "Rimuovi";
         settings.append(role, captain, remove);
-        row.append(copy, settings);
+        row.append(createAssocPlayerPhoto(player), copy, settings);
         assocSelectedPlayers.appendChild(row);
     });
     syncAssocHiddenSelect();
@@ -2116,7 +2172,7 @@ function renderAssocGiocatori(term = "") {
         add.dataset.playerId = player.id;
         add.disabled = assocSelectedPlayersMap.has(String(player.id));
         add.textContent = add.disabled ? "Aggiunto" : "+ Aggiungi";
-        row.append(copy, add);
+        row.append(createAssocPlayerPhoto(player), copy, add);
         assocSearchResults.appendChild(row);
     });
 
@@ -2729,4 +2785,5 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
+
 
