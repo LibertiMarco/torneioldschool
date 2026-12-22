@@ -1831,7 +1831,8 @@ replacementTournament.addEventListener('change', () => {
 replacementTeam.addEventListener('change', refreshReplacementRoster);
 replacementRosterSearch.addEventListener('input', renderReplacementRoster);
 document.getElementById('replacementSearch').addEventListener('input', filterReplacementPlayers);
-filterReplacementPlayers();
+// Le funzioni per le foto vengono definite nello script successivo.
+document.addEventListener('DOMContentLoaded', filterReplacementPlayers);
 document.getElementById('replacementForm').addEventListener('submit', e => {
     const selected = replacementRoster.querySelector('input:checked');
     if (!selected) { e.preventDefault(); replacementRoster.focus(); return; }
