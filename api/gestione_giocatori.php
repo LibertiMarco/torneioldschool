@@ -991,6 +991,103 @@ $goalExtraTeamMapJson = htmlspecialchars(
         .replacement-badges { display: flex; gap: 5px; flex-wrap: wrap; }
         .replacement-badge { font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 5px; background: #fff0b3; color: #604300; }
         .replacement-badge.goalkeeper { background: #dbeafe; color: #153f78; }
+
+        /* Conferma omonimi: finestra centrata nel viewport, anche su mobile. */
+        dialog.player-duplicate-dialog {
+            position: fixed;
+            inset: 0;
+            margin: auto;
+            width: min(460px, calc(100vw - 32px));
+            max-width: none;
+            max-height: calc(100vh - 32px);
+            max-height: calc(100dvh - 32px);
+            box-sizing: border-box;
+            padding: 0;
+            border: 1px solid #e4e9f0;
+            border-radius: 24px;
+            background: #fff;
+            color: #15293e;
+            box-shadow: 0 24px 80px rgba(15, 23, 42, .28);
+            overflow: auto;
+            text-align: center;
+        }
+        dialog.player-duplicate-dialog::backdrop {
+            background: rgba(15, 23, 42, .58);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        .player-duplicate-dialog .player-duplicate-content {
+            display: block;
+            margin: 0;
+            padding: 32px;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+        .player-duplicate-dialog .player-duplicate-icon {
+            display: grid;
+            place-items: center;
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 20px;
+            border-radius: 20px;
+            background: #fff4e5;
+            color: #b66a12;
+        }
+        .player-duplicate-dialog .player-duplicate-icon svg { width: 28px; height: 28px; }
+        .player-duplicate-dialog h2 {
+            margin: 0 0 12px;
+            color: #15293e;
+            font-size: 1.4rem;
+            font-weight: 750;
+            line-height: 1.25;
+            letter-spacing: -.025em;
+        }
+        .player-duplicate-dialog p {
+            margin: 0;
+            color: #64748b;
+            font-size: 1rem;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+        }
+        .player-duplicate-dialog .player-duplicate-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 28px;
+        }
+        .player-duplicate-dialog .player-duplicate-actions button {
+            flex: 1;
+            min-width: 0;
+            min-height: 48px;
+            margin: 0;
+            padding: 12px 18px;
+            border: 1px solid #dce3ec;
+            border-radius: 12px;
+            background: #f8fafc;
+            color: #334155;
+            font: inherit;
+            font-weight: 650;
+            text-transform: none;
+            letter-spacing: normal;
+            cursor: pointer;
+            transition: background .15s ease, box-shadow .15s ease;
+        }
+        .player-duplicate-dialog .player-duplicate-actions button:hover { background: #eef2f6; }
+        .player-duplicate-dialog .player-duplicate-actions button[value="continue"] {
+            border-color: #15293e;
+            background: #15293e;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(21, 41, 62, .14);
+        }
+        .player-duplicate-dialog .player-duplicate-actions button[value="continue"]:hover { background: #243f59; }
+        .player-duplicate-dialog .player-duplicate-actions button:focus-visible {
+            outline: 3px solid #719dc7;
+            outline-offset: 3px;
+        }
+        @media (max-width: 480px) {
+            .player-duplicate-dialog .player-duplicate-content { padding: 28px 22px 24px; }
+            .player-duplicate-dialog h2 { font-size: 1.25rem; }
+        }
     </style>
 </head>
 
@@ -1548,7 +1645,24 @@ const selectAzione = document.getElementById('azione');
 const currentActionInput = document.getElementById('currentAction');
 const formCrea = document.querySelector('.form-crea');
 const duplicateDialog = document.createElement('dialog');
-duplicateDialog.innerHTML = '<form method="dialog"><p></p><button value="cancel">Annulla</button> <button value="continue">Continua</button></form>';
+duplicateDialog.className = 'player-duplicate-dialog';
+duplicateDialog.setAttribute('aria-labelledby', 'playerDuplicateTitle');
+duplicateDialog.setAttribute('aria-describedby', 'playerDuplicateDescription');
+duplicateDialog.innerHTML = `
+    <form method="dialog" class="player-duplicate-content">
+        <div class="player-duplicate-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="7" r="3"></circle><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6M21 20v-2a6 6 0 0 0-3-5.2"></path>
+            </svg>
+        </div>
+        <h2 id="playerDuplicateTitle">Giocatore già presente</h2>
+        <p id="playerDuplicateDescription"></p>
+        <div class="player-duplicate-actions">
+            <button type="submit" value="cancel" autofocus>Annulla</button>
+            <button type="submit" value="continue">Continua</button>
+        </div>
+    </form>
+`;
 document.body.appendChild(duplicateDialog);
 let checkingDuplicate = false;
 formCrea.addEventListener('submit', async event => {
