@@ -78,6 +78,7 @@ function tournament_scorers_sql(mysqli $conn, string $torneo): string {
 // Lo stesso vale per i tornei disputati in un solo giorno, per quelli che
 // contengono "allinonenight" nel nome e per quelli con una regular season di sole due giornate:
 // la classifica capocannoniere comprende anche tutte le fasi finali.
+// Per la formula ottavi Gold/Silver (16 squadre) contiamo tutte le partite.
 // Per tutti i tornei a gironi includiamo anche la Coppa Gold.
 // Per gli altri tornei consideriamo solo la fase REGULAR (anche se fase vuota o "GIRONE").
 // Uso COALESCE per includere anche valori NULL di fase come regular, evitando di escludere partite registrate senza fase.
@@ -86,6 +87,7 @@ $torneoDetails = get_torneo_details($conn, $torneo);
 $torneoConfig = $torneoDetails['config_decoded'] ?? [];
 $torneoFormat = strtolower(trim((string)($torneoConfig['formato'] ?? $torneoConfig['formula_torneo'] ?? '')));
 $isGironeTournament = ($torneoFormat === 'girone');
+$isOttaviGoldSilverTournament = ($torneoFormat === 'ottavi_gold_silver');
 $hasTwoRegularMatchdays = torneo_ha_due_giornate_regular($conn, $torneo);
 $startDate = trim((string)($torneoDetails['data_inizio'] ?? ''));
 $endDate = trim((string)($torneoDetails['data_fine'] ?? ''));
@@ -93,7 +95,7 @@ $isSingleDayTournament = $startDate !== '' && $startDate !== '0000-00-00' && $st
 $tournamentName = strtolower((string)($torneoDetails['nome'] ?? ''));
 $isAllInOneNightTournament = strpos($tournamentName, 'allinonenight') !== false;
 
-if ($torneo === 'Coppadafrica' || $hasTwoRegularMatchdays || $isSingleDayTournament || $isAllInOneNightTournament) {
+if ($torneo === 'Coppadafrica' || $hasTwoRegularMatchdays || $isSingleDayTournament || $isAllInOneNightTournament || $isOttaviGoldSilverTournament) {
     $phaseClause = '';
 } elseif ($isGironeTournament) {
     $phaseClause = "AND $phaseExpr IN ('REGULAR','GOLD')";
