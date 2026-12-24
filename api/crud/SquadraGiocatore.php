@@ -161,7 +161,7 @@ class SquadraGiocatore {
     }
 
 
-    /** Other teams in the destination tournament; goalkeepers are exempt. */
+    /** Only outfield roles in both teams conflict within the same tournament. */
     public function squadreInConflitto($giocatoreId, $squadraId, $ruolo): array {
         if (strcasecmp(trim((string)$ruolo), 'Portiere') === 0) return [];
         $stmt = $this->conn->prepare("
@@ -171,6 +171,7 @@ class SquadraGiocatore {
             JOIN squadre destinazione ON destinazione.id = ?
                 AND destinazione.torneo = s.torneo
             WHERE sg.giocatore_id = ? AND s.id <> destinazione.id
+              AND LOWER(TRIM(COALESCE(sg.ruolo, ''))) <> 'portiere'
             ORDER BY s.nome
         ");
         $stmt->bind_param('ii', $squadraId, $giocatoreId);
