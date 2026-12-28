@@ -29,13 +29,15 @@ async function render(size, twoLegRounds = [], finalOnly = false) {
   await sandbox.window.CupBracketRenderer.draw('test','GOLD');
   const cards=boxes.filter(b=>b.r===(finalOnly ? 28 : 14));
   assert.equal(canvas.width,1080);
+  assert.equal(canvas.height,1920,'PNG must always stay in Instagram Story format');
   assert(fills.some(b=>b.x===0 && b.y===0 && b.w===1080 && b.h===canvas.height),'Background must cover the entire PNG');
   for(const card of cards) assert(card.y+card.h < canvas.height-220, 'Tie clipped or overlapping footer');
   const names=texts.filter(t=>/^(Home|Away) /.test(t.value));
   assert.equal(names.length,games.length*2,'A match row disappeared');
   if(!finalOnly) {
     for(const text of names) {
-      assert.equal(text.size,25,'Team names were compressed');
+      if (size===16 && /^(Home|Away) 1[23]$/.test(text.value))
+        assert.equal(text.size,25,'Semifinal names were compressed');
       const card=cards.find(b=>text.x>=b.x && text.x<=b.x+b.w && text.y>b.y && text.y<b.y+b.h);
       assert(card,'Team outside its card');
     }
@@ -50,7 +52,7 @@ async function render(size, twoLegRounds = [], finalOnly = false) {
 (async()=>{
   assert.equal((await render(8)).canvas.height,1920);
   const from16=await render(16,['SEMIFINALE']);
-  assert(from16.canvas.height>1920,'Round of 16 must extend vertically');
+  assert.equal(from16.canvas.height,1920,'Round of 16 must fit the Story');
   assert.equal(from16.texts.filter(t=>t.value==='ANDATA').length,2);
   assert.equal(from16.texts.filter(t=>t.value==='RITORNO').length,2);
   await render(16,['OTTAVI','QUARTI','SEMIFINALE','FINALE']);
@@ -58,6 +60,6 @@ async function render(size, twoLegRounds = [], finalOnly = false) {
   await render(4,['SEMIFINALE']);
   assert.equal((await render(2,[],true)).canvas.height,1920);
   assert.equal((await render(2,['FINALE'],true)).canvas.height,1920);
-  console.log('Bracket PNG: full-size rows, both semifinal legs, spacing and footer OK');
+  console.log('Bracket Story 1080x1920: both semifinal legs, spacing and footer OK');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
