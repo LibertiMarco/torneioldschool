@@ -125,7 +125,43 @@
       sides=next; roundIndex++;
     }
     output.push(...actual.filter(m=>!handledRounds.has(roundKey(m))));
-    return output;
+    return alignRounds(output, regularPositions);
+  }
+  // Existing fixtures define the path, even when later rounds were drawn
+  // differently from the initial seeding. Move whole ties, including both legs.
+  function alignRounds(games, regularPositions) {
+    const order = [...new Set(games.map(roundKey))];
+    const columns = order.map(round => {
+      const groups = new Map();
+      for (const game of games.filter(g => roundKey(g) === round)) {
+        const id = game.bracket_slot || [key(game.squadra_casa), key(game.squadra_ospite)].sort().join('|');
+        if (!groups.has(id)) groups.set(id, []);
+        groups.get(id).push(game);
+      }
+      return [...groups.values()];
+    });
+    for (let depth = columns.length - 2; depth >= 0; depth--) {
+      const previous = columns[depth], used = new Set(), arranged = [];
+      const targets = columns[depth + 1].flatMap(group =>
+        ['casa', 'ospite'].map(end => group[0]['squadra_' + end]));
+      if (targets.length !== previous.length) continue;
+      for (const target of targets) {
+        const name = key(target);
+        let candidates = previous.filter(group => !used.has(group) &&
+          (key(winner(group, '', regularPositions)?.name) === name ||
+           name === key('Vincente ' + group[0].bracket_slot)));
+        if (!candidates.length) candidates = previous.filter(group => !used.has(group) &&
+          group.some(game => !game.template &&
+            [game.squadra_casa, game.squadra_ospite].some(team => key(team) === name)));
+        // Unknown/ambiguous links retain their prior position.
+        const match = candidates.length === 1 ? candidates[0] : null;
+        arranged.push(match);
+        if (match) used.add(match);
+      }
+      const remaining = previous.filter(group => !used.has(group));
+      columns[depth] = arranged.map(group => group || remaining.shift());
+    }
+    return columns.flat(2);
   }
   function selectSeeds(tables, ranges, phase, directCount=0) {
     const result=[];

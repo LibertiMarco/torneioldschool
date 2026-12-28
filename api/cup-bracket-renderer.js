@@ -12,7 +12,15 @@
     }
     return [...groups.values()];
   });
-  const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
+  // Keep each match row at its normal size; grow the PNG instead of
+  // squeezing two-legged ties into the first round's single-match height.
+  const left = 42, top = 680, gap = 30;
+  const tieHeight = group => 28 + group.length * (156 + (group.length > 1 ? 20 : 0));
+  const unit = Math.max(240, ...columns.flatMap((nodes, depth) =>
+    nodes.map(group => (tieHeight(group) + 24) / 2 ** depth)));
+  const areaH = Math.max(960, columns[0].length * unit);
+  const extraHeight = onlyFinal ? 0 : areaH - 960;
+  const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920 + extraHeight;
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -31,11 +39,11 @@
     ctx.beginPath(); ctx.roundRect(x, y, w, h, radius);
     ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = metal[1]; ctx.lineWidth = 2; ctx.stroke();
   };
-  const background = ctx.createLinearGradient(0, 0, 1080, 1920);
+  const background = ctx.createLinearGradient(0, 0, 1080, canvas.height);
   background.addColorStop(0, '#ffffff'); background.addColorStop(.55, '#f7f8fa'); background.addColorStop(1, '#ffffff');
-  ctx.fillStyle = background; ctx.fillRect(0, 0, 1080, 1920);
+  ctx.fillStyle = background; ctx.fillRect(0, 0, 1080, canvas.height);
   ctx.save(); ctx.globalAlpha = .035; ctx.strokeStyle = theme.primary; ctx.lineWidth = 3;
-  for (let x = -1920; x < 1080; x += 110) {ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 1920, 1920); ctx.stroke();}
+  for (let x = -canvas.height; x < 1080; x += 110) {ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + canvas.height, canvas.height); ctx.stroke();}
   ctx.restore();
   for (const [y, color] of [[96, theme.primary], [119, '#ffffff'], [142, theme.secondary]]) {
     ctx.fillStyle = color; ctx.fillRect(0, y, 1080, 16);
@@ -50,10 +58,7 @@
   label('COPPA ' + phase, 540, 454, 550, 64, '#102039', 'center');
   label('T A B E L L O N E', 540, 550, 960, 30, '#536273', 'center');
 
-  // Fit the complete bracket inside the same 9:16 frame for every cup and draw size.
-  const left = 42, top = 680, areaH = 960, gap = 30;
   const width = (996 - gap * (columns.length - 1)) / columns.length;
-  const unit = areaH / columns[0].length;
   const centers = columns.map((nodes, depth) => nodes.map((_, i) => top + (i + .5) * 2 ** depth * unit));
   const connector = (x1, y1, x2, y2) => {
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo((x1 + x2) / 2, y1); ctx.lineTo((x1 + x2) / 2, y2); ctx.lineTo(x2, y2);
@@ -109,7 +114,7 @@
         });
         return;
       }
-      const height = Math.min(unit - 14, 28 + group.length * 156), y = centers[depth][index] - height / 2;
+      const height = tieHeight(group), y = centers[depth][index] - height / 2;
       const legHeight = (height - 28) / group.length;
       const metaHeight = group.length > 1 ? 20 : 0;
       const rowHeight = (legHeight - metaHeight) / 2;
@@ -136,15 +141,16 @@
   const finalIndex = rounds.indexOf('FINALE');
   if (finalIndex >= 0) {
     const winner = api.winner(columns[finalIndex][0], 'Vincente finale');
-    box(onlyFinal ? 120 : 240, onlyFinal ? 1590 : 1700, onlyFinal ? 840 : 600, onlyFinal ? 218 : 108);
+    box(onlyFinal ? 120 : 240, onlyFinal ? 1590 : 1700 + extraHeight, onlyFinal ? 840 : 600, onlyFinal ? 218 : 108);
     const trophy = await MatchdayRenderer.loadImage('/img/tornei/coppa-' + ({GOLD:'gold', SILVER:'silver', BRONZO:'bronzo'}[String(phase).toUpperCase()] || 'gold') + '.svg');
-    MatchdayRenderer.contained(ctx, logos.get(winner?.logo) || trophy, onlyFinal ? 155 : 262, onlyFinal ? 1632 : 1722, onlyFinal ? 128 : 64, onlyFinal ? 128 : 64);
-    label('VINCITRICE', onlyFinal ? 325 : 350, onlyFinal ? 1650 : 1728, onlyFinal ? 590 : 460, onlyFinal ? 28 : 20, accentInk);
-    label(winner?.name || 'Vincente finale', onlyFinal ? 325 : 350, onlyFinal ? 1720 : 1770, onlyFinal ? 590 : 460, onlyFinal ? 50 : 37);
+    MatchdayRenderer.contained(ctx, logos.get(winner?.logo) || trophy, onlyFinal ? 155 : 262, onlyFinal ? 1632 : 1722 + extraHeight, onlyFinal ? 128 : 64, onlyFinal ? 128 : 64);
+    label('VINCITRICE', onlyFinal ? 325 : 350, onlyFinal ? 1650 : 1728 + extraHeight, onlyFinal ? 590 : 460, onlyFinal ? 28 : 20, accentInk);
+    label(winner?.name || 'Vincente finale', onlyFinal ? 325 : 350, onlyFinal ? 1720 : 1770 + extraHeight, onlyFinal ? 590 : 460, onlyFinal ? 50 : 37);
   }
-  ctx.fillStyle = theme.primary; ctx.fillRect(0, 1870, 540, 12);
-  ctx.fillStyle = theme.secondary; ctx.fillRect(540, 1870, 540, 12);
-  label('TORNEIOLDSCHOOL.IT', 540, 1846, 960, 22, '#536273', 'center');
+  ctx.fillStyle = theme.primary; ctx.fillRect(0, 1870 + extraHeight, 540, 12);
+  ctx.fillStyle = theme.secondary; ctx.fillRect(540, 1870 + extraHeight, 540, 12);
+  label('TORNEIOLDSCHOOL.IT', 540, 1846 + extraHeight, 960, 22, '#536273', 'center');
   return canvas;
 }};
+
 
