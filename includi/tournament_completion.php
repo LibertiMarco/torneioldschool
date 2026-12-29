@@ -23,11 +23,23 @@ function tournament_cups_complete(array $tournament, array $matches): bool {
     return $hasCup;
 }
 
+/** Preserve an explicit reopening across page loads and match edits. */
+function tournament_completion_config_after_update(array $previous, string $status, array $config): array {
+    unset($config['completion_manual_reopen']);
+    if ($status === 'in corso'
+        && (($previous['stato'] ?? '') === 'terminato'
+            || !empty(albo_config($previous)['completion_manual_reopen']))) {
+        $config['completion_manual_reopen'] = true;
+    }
+    return $config;
+}
+
 /** May run in the caller's transaction; repeated calls are harmless. */
 function tournament_sync_completion(mysqli $conn, ?string $slug = null): void {
     $result = $conn->query("SELECT id, filetorneo, config FROM tornei WHERE stato = 'in corso'");
     if (!$result) return;
     while ($tournament = $result->fetch_assoc()) {
+        if (!empty(albo_config($tournament)['completion_manual_reopen'])) continue;
         $tournamentSlug = preg_replace('/\.(php|html?)$/i', '', basename($tournament['filetorneo']));
         if ($slug !== null && $slug !== $tournamentSlug) continue;
         $stmt = $conn->prepare('SELECT * FROM partite WHERE torneo = ?');

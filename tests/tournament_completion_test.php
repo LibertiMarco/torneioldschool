@@ -23,4 +23,24 @@ $first = array_replace($final, ['fase_leg'=>'ANDATA']);
 check_completion(false, [$first]);
 check_completion(true, [$first, array_replace($final, ['fase_leg'=>'RITORNO','squadra_casa'=>'B','squadra_ospite'=>'A','gol_casa'=>0])]);
 check_completion(true, [array_replace($final, ['fase_round'=>null,'giornata'=>1])]);
+
+
+$reopened = tournament_completion_config_after_update(['stato' => 'terminato'], 'in corso', ['qualificati_gold' => 4]);
+if (empty($reopened['completion_manual_reopen']) || $reopened['qualificati_gold'] !== 4) {
+    throw new RuntimeException('Manual reopening must preserve configuration and suspend automatic closure');
+}
+foreach ([$reopened, json_encode($reopened)] as $storedConfig) {
+    $previous = ['stato' => 'in corso', 'config' => $storedConfig];
+    if (empty(tournament_completion_config_after_update($previous, 'in corso', [])['completion_manual_reopen'])) {
+        throw new RuntimeException('Editing a reopened tournament must preserve the override');
+    }
+    foreach (['terminato', 'programmato'] as $status) {
+        if (isset(tournament_completion_config_after_update($previous, $status, $reopened)['completion_manual_reopen'])) {
+            throw new RuntimeException('Leaving in-progress status must reset the override');
+        }
+    }
+}
+if (isset(tournament_completion_config_after_update(['stato' => 'programmato'], 'in corso', [])['completion_manual_reopen'])) {
+    throw new RuntimeException('Starting a tournament must retain automatic closure');
+}
 echo "Tournament completion tests passed\n";

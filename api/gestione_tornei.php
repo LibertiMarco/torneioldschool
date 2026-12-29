@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includi/admin_guard.php';
 require_once __DIR__ . '/../includi/tournament_format_config.php';
 require_once __DIR__ . '/../includi/tournament_fixed_formulas.php';
+require_once __DIR__ . '/../includi/tournament_completion.php';
 
 require_once __DIR__ . '/crud/torneo.php';
 $torneo = new Torneo();
@@ -510,6 +511,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aggiorna'])) {
     $squadre_complete = isset($_POST['squadre_complete']) ? 1 : 0;
     $config = buildTorneoConfigFromRequest($_POST);
     $config = applyFixedTournamentConfig($config, $slug);
+    $config = tournament_completion_config_after_update($record, $stato, $config);
     $torneo->aggiorna($id, $nome, $stato, $data_inizio, $data_fine, $img, $filetorneo, $categoria, $sezione, $squadre_complete, $config);
     creaFileTorneoDaTemplate($nome, $slug, $formulaTorneo, $faseFinale, $sezione);
 
@@ -1038,6 +1040,7 @@ if ($lista instanceof mysqli_result) {
                         <option value="in corso">In Corso</option>
                         <option value="terminato">Terminato</option>
                     </select>
+                    <small>Se riapri un torneo terminato, resterà in corso per consentire le correzioni. Al termine, impostalo nuovamente su Terminato.</small>
                 </div>
                 <div class="form-group"><label>Data Inizio</label><input type="date" name="data_inizio" id="mod_inizio"></div>
                 <div class="form-group"><label>Data Fine</label><input type="date" name="data_fine" id="mod_fine"></div>
