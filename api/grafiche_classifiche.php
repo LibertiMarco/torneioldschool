@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includi/tournament_admin_visibility.php';
+$adminVisibleT = tournament_admin_visible_sql('t');
 require_once __DIR__ . '/../includi/graphics_guard.php';
 require_once __DIR__ . '/../includi/db.php';
 $embedded = isset($_GET['embed']) && $_GET['embed'] === '1';
@@ -12,7 +14,7 @@ try {
             WHERE tx.nome = codes.torneo OR tx.filetorneo = codes.torneo
                OR REPLACE(REPLACE(tx.filetorneo, '.php', ''), '.html', '') = REPLACE(REPLACE(codes.torneo, '.php', ''), '.html', '')
             ORDER BY tx.id DESC LIMIT 1)
-        WHERE t.stato = 'in corso'
+        WHERE (t.stato = 'in corso' OR (t.stato = 'terminato' AND {$adminVisibleT}))
         ORDER BY nome, codice");
     if (!$result) throw new RuntimeException('Impossibile recuperare i tornei');
     $tournaments = $result->fetch_all(MYSQLI_ASSOC);

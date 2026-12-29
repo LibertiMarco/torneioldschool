@@ -1,11 +1,15 @@
 <?php
+require_once __DIR__ . '/../includi/tournament_admin_visibility.php';
+$adminVisibleSql = tournament_admin_visible_sql();
+$adminVisibleTa = tournament_admin_visible_sql('ta');
+$adminVisibleTx = tournament_admin_visible_sql('tx');
 require_once __DIR__ . '/../includi/graphics_guard.php';
 require_once __DIR__ . '/../includi/db.php';
 $embedded = isset($_GET['embed']) && $_GET['embed'] === '1';
 
 $partite = [];
 $coverTournaments = [];
-$tournamentResult = $conn->query("SELECT id,nome,filetorneo FROM tornei WHERE stato IN ('in corso','programmato') ORDER BY id");
+$tournamentResult = $conn->query("SELECT id,nome,filetorneo FROM tornei WHERE {$adminVisibleSql} ORDER BY id");
 if ($tournamentResult) {
   $coverTournaments = $tournamentResult->fetch_all(MYSQLI_ASSOC);
   $tournamentResult->free();
@@ -38,11 +42,11 @@ $stmt = $conn->prepare(
       AND EXISTS (SELECT 1 FROM tornei ta
         WHERE (ta.nome=p.torneo OR ta.filetorneo=p.torneo
            OR REPLACE(REPLACE(ta.filetorneo,'.php',''),'.html','')=REPLACE(REPLACE(p.torneo,'.php',''),'.html',''))
-          AND ta.stato IN ('in corso','programmato'))
+          AND {$adminVisibleTa})
      AND NOT EXISTS (SELECT 1 FROM tornei tx
        WHERE (tx.nome=p.torneo OR tx.filetorneo=p.torneo
           OR REPLACE(REPLACE(tx.filetorneo,'.php',''),'.html','')=REPLACE(REPLACE(p.torneo,'.php',''),'.html',''))
-         AND tx.stato='terminato' AND tx.data_fine<DATE_SUB(CURDATE(),INTERVAL 1 DAY))
+         AND NOT {$adminVisibleTx})
    ORDER BY p.data_partita DESC,p.ora_partita DESC,p.id DESC"
 );
 if ($stmt && $stmt->execute()) {

@@ -1,12 +1,14 @@
 <?php
+require_once __DIR__ . '/tournament_admin_visibility.php';
 require_once __DIR__ . '/import_giocatori.php';
 function import_h($value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
 
 // Render within a function so import variables cannot overwrite the other admin sections.
 function render_import_giocatori_panel(mysqli $conn, string $adminSection): void {
+$adminVisibleT = tournament_admin_visible_sql('t');
 $previousMode = (new mysqli_driver())->report_mode;
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-$teams = $conn->query("SELECT s.id, s.nome, s.torneo FROM squadre s JOIN tornei t ON REPLACE(REPLACE(t.filetorneo, '.php', ''), '.html', '') = s.torneo WHERE COALESCE(t.stato, '') <> 'terminato' AND t.sezione = '" . $conn->real_escape_string($adminSection) . "' ORDER BY s.torneo, s.nome")->fetch_all(MYSQLI_ASSOC);
+$teams = $conn->query("SELECT s.id, s.nome, s.torneo FROM squadre s JOIN tornei t ON REPLACE(REPLACE(t.filetorneo, '.php', ''), '.html', '') = s.torneo WHERE {$adminVisibleT} AND t.sezione = '" . $conn->real_escape_string($adminSection) . "' ORDER BY s.torneo, s.nome")->fetch_all(MYSQLI_ASSOC);
 $teamId = (int)($_POST['team'] ?? 0);
 $torneo = (string)($_POST['torneo'] ?? '');
 $team = null;

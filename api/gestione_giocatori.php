@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../includi/tournament_admin_visibility.php';
 require_once __DIR__ . '/../includi/admin_guard.php';
 require_once __DIR__ . '/../includi/db.php';
 require_once __DIR__ . '/../includi/api_cache.php';
@@ -328,7 +329,7 @@ if ($torneiResult) {
 }
 
 $torneiAssociazioni = $tornei;
-$torneiStatusBySlug = [];
+$torneiVisibleBySlug = [];
 $torneiSectionBySlug = [];
 $torneiCatalogoResult = $torneoModel->getAll();
 if ($torneiCatalogoResult instanceof mysqli_result) {
@@ -337,21 +338,21 @@ if ($torneiCatalogoResult instanceof mysqli_result) {
         if ($slug === '') {
             continue;
         }
-        $torneiStatusBySlug[$slug] = strtolower(trim((string)($row['stato'] ?? '')));
+        $torneiVisibleBySlug[$slug] = tournament_admin_visible($row);
         $torneiSectionBySlug[$slug] = strtolower(trim((string)($row['sezione'] ?? 'calcio'))) === 'esport' ? 'esport' : 'calcio';
     }
 }
 
-if (!empty($torneiStatusBySlug)) {
+if (!empty($torneiVisibleBySlug)) {
     $torneiAssociazioni = array_values(array_filter(
         $tornei,
-        static function (array $torneoVal) use ($torneiStatusBySlug, $torneiSectionBySlug, $adminSection): bool {
+        static function (array $torneoVal) use ($torneiVisibleBySlug, $torneiSectionBySlug, $adminSection): bool {
             $slug = normalizeTorneoSlugValue($torneoVal['id'] ?? $torneoVal['torneo'] ?? $torneoVal['nome'] ?? '');
             if ($slug === '') {
                 return false;
             }
 
-            return ($torneiStatusBySlug[$slug] ?? '') !== 'terminato'
+            return ($torneiVisibleBySlug[$slug] ?? true)
                 && ($torneiSectionBySlug[$slug] ?? 'calcio') === $adminSection;
         }
     ));
