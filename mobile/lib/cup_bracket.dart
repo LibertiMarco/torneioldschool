@@ -13,7 +13,7 @@ List<int> cupSeedOrder(int size) {
 List<Map<String, dynamic>> cupSeeds(TournamentData data, String phase) {
   if (!data.grouped &&
       data.spareggioPlaces >= 2 &&
-      ['GOLD', 'SILVER'].contains(phase)) {
+      [data.spareggioWinnerPhase, data.spareggioLoserPhase].contains(phase)) {
     final fixtures = spareggioFixtures(data);
     final ties = <String, List<Map<String, dynamic>>>{};
     for (final match in fixtures) {
@@ -31,7 +31,7 @@ List<Map<String, dynamic>> cupSeeds(TournamentData data, String phase) {
       if (winner != null) {
         final game = tie.first;
         final home = '${game['squadra_casa']}';
-        name = phase == 'GOLD'
+        name = phase == data.spareggioWinnerPhase
             ? winner
             : (winner == home ? '${game['squadra_ospite']}' : home);
         logo = '${game[name == home ? 'logo_casa' : 'logo_ospite'] ?? ''}';
@@ -40,7 +40,7 @@ List<Map<String, dynamic>> cupSeeds(TournamentData data, String phase) {
         'name': name,
         'logo': logo,
         'label':
-            '${phase == 'GOLD' ? 'Vincente' : 'Perdente'} spareggio ${index + 1}',
+            '${phase == data.spareggioWinnerPhase ? 'Vincente' : 'Perdente'} spareggio ${index + 1}',
       };
     });
   }
@@ -99,13 +99,14 @@ List<Map<String, dynamic>> spareggioFixtures(TournamentData data) {
   return List.generate(count ~/ 2, (index) {
     Map<String, dynamic> team(int position) =>
         position < table.length ? table[position] : {};
-    final home = team(index), away = team(count - index - 1);
+    final start = data.spareggioStart - 1;
+    final home = team(start + index), away = team(start + count - index - 1);
     return {
       'fase': 'SPAREGGIO',
       'giornata': 1,
       'giocata': 0,
-      'squadra_casa': home['nome'] ?? '${index + 1}ª in classifica',
-      'squadra_ospite': away['nome'] ?? '${count - index}ª in classifica',
+      'squadra_casa': home['nome'] ?? '${data.spareggioStart + index}ª in classifica',
+      'squadra_ospite': away['nome'] ?? '${data.spareggioStart + count - index - 1}ª in classifica',
       'logo_casa': home['logo'] ?? '',
       'logo_ospite': away['logo'] ?? '',
       'projected': true,

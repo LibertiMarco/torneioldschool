@@ -91,7 +91,7 @@ function mobile_tournament_layout(string $slug): array
         'legacy_silver_at_end' => str_contains($source, 'posizione > teamCount - SILVER_SPOTS'),
         'gold_per_group_override' => $constants['GOLD_POSITIONS_PER_GROUP'] ?? null,
         'gold_bands' => $goldParts,
-        'spareggio' => strtolower($slug) === 'laliga' || str_contains($source, 'USE_SPAREGGIO_SEEDING'),
+        'spareggio' => !empty($configOverrides['spareggio_qualificati']) || strtolower($slug) === 'laliga' || str_contains($source, 'USE_SPAREGGIO_SEEDING'),
         'spareggio_default' => $constants['DEFAULT_SPAREGGIO_SPOTS'] ?? 16,
         'eliminated_color' => str_contains($source, 'eliminated-row'),
         'rules_html' => trim($rules),

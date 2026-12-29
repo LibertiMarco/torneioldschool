@@ -30,6 +30,52 @@ Map<String, dynamic> game(
   'fase_leg': leg,
 };
 void main() {
+  test('Primera and Legend use direct Gold and 17-24 Silver/Bronze play-ins', () {
+    final info = <String, dynamic>{
+      'config': {
+        'formato': 'campionato', 'totale_squadre': 24,
+        'qualificati_gold': 16, 'qualificati_silver': 4, 'qualificati_bronzo': 4,
+        'spareggio_start': 17, 'spareggio_qualificati': 8,
+        'spareggio_winner_phase': 'SILVER', 'spareggio_loser_phase': 'BRONZO',
+      },
+      'mobile_layout': {
+        'group_mode': 'legacy', 'legacy_gold': 8, 'legacy_silver': 4,
+        'config_overrides': {
+          'qualificati_gold': 16, 'qualificati_silver': 4, 'qualificati_bronzo': 4,
+        },
+      },
+    };
+    final teams = List<Map<String, dynamic>>.generate(24,
+      (i) => {'nome': 'Team ${i + 1}', 'punti': 24 - i});
+    final data = TournamentData(info, teams, []);
+    expect(data.cupPlaces, {'GOLD': 16, 'SILVER': 4, 'BRONZO': 4});
+    expect(data.qualificationLegend, {'GOLD': 16, 'SPAREGGIO': 8});
+    expect(data.cupForPosition(1), 'GOLD');
+    expect(data.cupForPosition(16), 'GOLD');
+    expect(data.cupForPosition(17), 'SPAREGGIO');
+    expect(data.cupForPosition(24), 'SPAREGGIO');
+    expect(data.cupForPosition(25), isNull);
+    expect(data.spareggioDescription, contains('17 vs 24, 18 vs 23, 19 vs 22, 20 vs 21'));
+    expect(data.spareggioDescription, contains('vincenti vanno in Coppa Silver'));
+    expect(data.spareggioDescription, contains('perdenti in Coppa Bronzo'));
+    final fixtures = spareggioFixtures(data);
+    expect(fixtures.first['squadra_casa'], 'Team 17');
+    expect(fixtures.first['squadra_ospite'], 'Team 24');
+    expect(fixtures.last['squadra_casa'], 'Team 20');
+    expect(fixtures.last['squadra_ospite'], 'Team 21');
+    expect(cupSeeds(data, 'GOLD').length, 16);
+    expect(cupSeeds(data, 'GOLD').first['name'], 'Team 1');
+    expect(cupSeeds(data, 'SILVER').every((s) => s['name'] == ''), isTrue);
+    final played = TournamentData(info, teams, fixtures.map((g) => <String, dynamic>{
+      ...g, 'giocata': 1, 'projected': false, 'gol_casa': 0, 'gol_ospite': 2,
+    }).toList());
+    expect(cupSeeds(played, 'SILVER').map((s) => s['name']).toList(),
+      ['Team 24', 'Team 23', 'Team 22', 'Team 21']);
+    expect(cupSeeds(played, 'BRONZO').map((s) => s['name']).toList(),
+      ['Team 17', 'Team 18', 'Team 19', 'Team 20']);
+    expect(cupSeeds(played, 'GOLD').first['name'], 'Team 1');
+  });
+
   test(
     'La Liga play-ins pair 1-16 through 8-9 and feed winners and losers',
     () {
