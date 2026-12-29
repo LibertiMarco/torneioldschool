@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../includi/tournament_admin_visibility.php';
 require_once __DIR__ . '/../includi/admin_guard.php';
 
 require_once __DIR__ . '/crud/Squadra.php';
@@ -273,11 +274,7 @@ if ($resTornei = $torneoModel->getAll()) {
         if ($slugValue !== '') {
             $torneiConfigBySlug[$slugValue] = parseTorneoConfigValue($r['config'] ?? null);
             $torneoSectionBySlug[$slugValue] = $rowSection;
-            $torneoAttivoBySlug[$slugValue] = in_array(
-                strtolower(trim((string)($r['stato'] ?? ''))),
-                ['in corso', 'programmato'],
-                true
-            );
+            $torneoAttivoBySlug[$slugValue] = tournament_admin_visible($r);
             $torneoLabelAllBySlug[$slugValue] = $r['nome'] ?? $slugValue;
         }
         if ($rowSection !== $adminSection) {

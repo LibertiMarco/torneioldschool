@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/tournament_admin_visibility.php';
 require_once __DIR__ . '/auto_matchday_optimizer.php';
 require_once __DIR__ . '/player_match_conflicts.php';
 
@@ -100,7 +101,8 @@ if (!function_exists('auto_matchday_fetch_tournaments')) {
             $columns[] = 'config';
         }
 
-        $sql = "SELECT " . implode(', ', $columns) . " FROM tornei WHERE stato <> 'terminato' ORDER BY nome ASC";
+        $visibility = in_array('config', $columns, true) ? tournament_admin_visible_sql() : "stato <> 'terminato'";
+        $sql = "SELECT " . implode(', ', $columns) . " FROM tornei WHERE " . $visibility . " ORDER BY nome ASC";
         $res = $conn->query($sql);
         if (!$res) {
             return [];

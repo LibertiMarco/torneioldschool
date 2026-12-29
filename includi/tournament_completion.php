@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/albo_automation.php';
+require_once __DIR__ . '/tournament_admin_visibility.php';
 
 /** A tournament is complete only when every cup has a decided final. */
 function tournament_cups_complete(array $tournament, array $matches): bool {
@@ -31,7 +32,7 @@ function tournament_completion_config_after_update(array $previous, string $stat
             || !empty(albo_config($previous)['completion_manual_reopen']))) {
         $config['completion_manual_reopen'] = true;
     }
-    return $config;
+    return tournament_closure_config($previous, $status, $config);
 }
 
 /** May run in the caller's transaction; repeated calls are harmless. */
@@ -48,7 +49,7 @@ function tournament_sync_completion(mysqli $conn, ?string $slug = null): void {
         $matches = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
         if (!tournament_cups_complete($tournament, $matches)) continue;
-        $update = $conn->prepare("UPDATE tornei SET stato = 'terminato' WHERE id = ? AND stato = 'in corso'");
+        $update = $conn->prepare(tournament_closure_update_sql() . " AND stato = 'in corso'");
         $update->bind_param('i', $tournament['id']);
         $update->execute();
         $update->close();

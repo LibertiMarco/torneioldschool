@@ -1,11 +1,14 @@
 <?php
+require_once __DIR__ . '/../includi/tournament_admin_visibility.php';
+$adminVisibleSql = tournament_admin_visible_sql();
+$adminVisibleTx = tournament_admin_visible_sql('tx');
 require_once __DIR__ . '/../includi/graphics_guard.php';
 require_once __DIR__ . '/../includi/db.php';
 $embedded = isset($_GET['embed']) && $_GET['embed'] === '1';
 $templateEditor = isset($_GET['templates']) && $_GET['templates'] === '1';
 $canPublishInstagram = user_has_admin_access(trim((string)($_SESSION['ruolo'] ?? ''))) && !$templateEditor;
 $torneiGrafiche = [];
-$torneiResult = $conn->query("SELECT id, nome FROM tornei WHERE stato IN ('in corso', 'programmato') ORDER BY nome");
+$torneiResult = $conn->query("SELECT id, nome FROM tornei WHERE {$adminVisibleSql} ORDER BY nome");
 if ($torneiResult) {
   $torneiGrafiche = $torneiResult->fetch_all(MYSQLI_ASSOC);
 }
@@ -43,8 +46,7 @@ $partiteStmt = $conn->prepare(
        WHERE (tx.nome = p.torneo
           OR tx.filetorneo = p.torneo
           OR REPLACE(REPLACE(tx.filetorneo, '.php', ''), '.html', '') = REPLACE(REPLACE(p.torneo, '.php', ''), '.html', ''))
-         AND tx.stato = 'terminato'
-         AND tx.data_fine < DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+         AND NOT {$adminVisibleTx}
      )
    ORDER BY p.data_partita DESC, p.ora_partita DESC, p.id DESC"
 );

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/tournament_admin_visibility.php';
 require_once __DIR__ . '/albo_archive.php';
 require_once __DIR__ . '/tournament_scorers.php';
 require_once __DIR__ . '/env_loader.php';
@@ -120,7 +121,7 @@ final class AlboAwardStore {
                 $stmt=$this->db->prepare('UPDATE albo_automatico SET active=0 WHERE source_key=?');$stmt->execute([$old['source_key']]);
                 $this->log($old['source_key'],$actor,$old['data'],null);$changed++;
             }
-            if ($close) { $stmt=$this->db->prepare("UPDATE tornei SET stato='terminato' WHERE id=?");$stmt->execute([$id]); }
+            if ($close) { $stmt=$this->db->prepare(tournament_closure_update_sql());$stmt->execute([$id]); }
             $this->db->commit(); return $changed;
         } catch (Throwable $error) { if ($this->db->inTransaction()) $this->db->rollBack(); throw $error; }
     }

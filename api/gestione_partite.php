@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includi/tournament_admin_visibility.php';
+$adminVisibleSql = tournament_admin_visible_sql();
 require_once __DIR__ . "/../includi/tournament_completion.php";
 require_once __DIR__ . '/../includi/admin_guard.php';
 
@@ -43,8 +45,8 @@ if ($checkTorneoSection && $checkTorneoSection->num_rows > 0) {
 }
 
 $torneiSelectSql = $torneiHasSection
-  ? "SELECT nome, filetorneo, sezione FROM tornei WHERE stato <> 'terminato' AND sezione = ? ORDER BY nome ASC"
-  : "SELECT nome, filetorneo FROM tornei WHERE stato <> 'terminato' ORDER BY nome ASC";
+  ? "SELECT nome, filetorneo, sezione FROM tornei WHERE {$adminVisibleSql} AND sezione = ? ORDER BY nome ASC"
+  : "SELECT nome, filetorneo FROM tornei WHERE {$adminVisibleSql} ORDER BY nome ASC";
 $torneiStmt = $conn->prepare($torneiSelectSql);
 if ($torneiStmt && $torneiHasSection) {
   $torneiStmt->bind_param('s', $adminSection);
