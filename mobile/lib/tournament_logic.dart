@@ -65,13 +65,25 @@ class TournamentData {
 
   bool get grouped => groupCount > 0;
   int get spareggioPlaces {
-    if (layout['spareggio'] != true) return 0;
+    if (layout['spareggio'] != true && stat(config['spareggio_qualificati']) < 2) return 0;
     final configured = stat(config['spareggio_qualificati']);
     return (configured > 0
             ? configured
             : stat(layout['spareggio_default'] ?? 16))
         .clamp(0, teamCount);
   }
+
+  int get spareggioStart => stat(config['spareggio_start']).clamp(1, teamCount);
+  String get spareggioWinnerPhase => phaseKey(config['spareggio_winner_phase'] ?? 'GOLD');
+  String get spareggioLoserPhase => phaseKey(config['spareggio_loser_phase'] ?? 'SILVER');
+  Map<String, int> get qualificationLegend => !grouped && spareggioPlaces >= 2
+      ? {if (spareggioStart > 1) 'GOLD': spareggioStart - 1, 'SPAREGGIO': spareggioPlaces}
+      : tableCupPlaces;
+  String get spareggioDescription =>
+      '${spareggioStart > 1 ? 'Le squadre dal $spareggioStart° al ${spareggioStart + spareggioPlaces - 1}° posto' : 'Tutte le $spareggioPlaces squadre'} disputano lo spareggio: '
+      '${List.generate(spareggioPlaces ~/ 2, (i) => '${spareggioStart + i} vs ${spareggioStart + spareggioPlaces - i - 1}').join(', ')}. '
+      'Le vincenti vanno in Coppa ${spareggioWinnerPhase == 'BRONZO' ? 'Bronzo' : spareggioWinnerPhase == 'SILVER' ? 'Silver' : 'Gold'}, '
+      'le perdenti in Coppa ${spareggioLoserPhase == 'BRONZO' ? 'Bronzo' : spareggioLoserPhase == 'SILVER' ? 'Silver' : 'Gold'}.';
 
   int get teamCount {
     var total = stat(config['totale_squadre']);
@@ -144,7 +156,9 @@ class TournamentData {
 
   Map<String, int> get cupPlaces {
     if (format == 'eliminazione') return {'GOLD': 0, 'SILVER': 0, 'BRONZO': 0};
-    if (layout['cup_ranges'] is Map &&
+    final fixed = layout['config_overrides'];
+    final hasFixedQualifications = fixed is Map && fixed.containsKey('qualificati_gold');
+    if (!hasFixedQualifications && layout['cup_ranges'] is Map &&
         (layout['cup_ranges'] as Map).isNotEmpty) {
       final ranges = layout['cup_ranges'] as Map;
       return {
@@ -152,7 +166,7 @@ class TournamentData {
           phase: stat(ranges[phase]),
       };
     }
-    if (legacy && !grouped) {
+    if (legacy && !grouped && !hasFixedQualifications) {
       final gold = stat(layout['legacy_gold'] ?? 16);
       final silver = layout['legacy_silver'] == null
           ? (teams.length - gold).clamp(0, teams.length)
@@ -197,7 +211,7 @@ class TournamentData {
     ),
   );
   String? cupForPosition(int position) {
-    if (!grouped && spareggioPlaces >= 2 && position <= spareggioPlaces) {
+    if (!grouped && spareggioPlaces >= 2 && position >= spareggioStart && position < spareggioStart + spareggioPlaces) {
       return 'SPAREGGIO';
     }
     if (legacy && !grouped && layout['legacy_silver_at_end'] == true) {

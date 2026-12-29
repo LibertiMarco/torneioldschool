@@ -352,7 +352,7 @@ class _TournamentPageState extends State<TournamentPage> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: result.tableCupPlaces.entries
+                    children: result.qualificationLegend.entries
                         .where((entry) => entry.value > 0)
                         .map(
                           (entry) => Chip(
@@ -368,9 +368,7 @@ class _TournamentPageState extends State<TournamentPage> {
                   const SizedBox(height: 12),
                   if (result.spareggioPlaces >= 2)
                     Text(
-                      'Tutte le ${result.spareggioPlaces} squadre disputano lo spareggio: '
-                      '${List.generate(result.spareggioPlaces ~/ 2, (i) => '${i + 1} vs ${result.spareggioPlaces - i}').join(', ')}. '
-                      'Le vincenti vanno in Coppa Gold, le perdenti in Coppa Silver.',
+                      result.spareggioDescription,
                     ),
                   const Text(
                     'Pti punti · G giocate · V vinte · N pareggi · P perse\nGF gol fatti · GS gol subiti · DR differenza reti',
@@ -490,8 +488,7 @@ class _TournamentPageState extends State<TournamentPage> {
           padding: EdgeInsets.symmetric(vertical: 12),
           child: Text(
             result.spareggioPlaces >= 2
-                ? 'Le partecipanti alla Coppa Gold sono le vincenti degli spareggi; '
-                      'le perdenti partecipano alla Coppa Silver. Gli esiti ancora da definire restano indicati nel tabellone.'
+                ? '${result.spareggioDescription} Gli esiti ancora da definire restano indicati nel tabellone.'
                 : 'Gli incontri da creare seguono la classifica attuale. '
                       'Gli incroci restano fissi fino alla finale; nei tornei a gironi '
                       'si incrociano le qualificate dei diversi gironi.',
