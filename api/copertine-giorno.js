@@ -5,12 +5,12 @@
   const originalDraw = draw, originalMode = chooseCoverMode;
   let generation = 0;
   const tournament = () => tournaments.find(t => String(t.id) === $('oneDayTournament').value);
-  const field = () => $('oneDayField' + ($('oneDayStage').value.endsWith('2') ? '2' : '1')).value.trim();
+  const field = index => $('oneDayField' + index).value.trim();
   const final = () => $('oneDayStage').value === 'final';
   const stage = () => final() ? 'LA FINALE' : $('oneDayStage').value.startsWith('semi') ? 'SEMIFINALE' : 'GIRONE';
   const valid = () => {
     const a = $('oneDayField1').value.trim(), b = $('oneDayField2').value.trim();
-    return tournament() && a && b && a.toLocaleLowerCase('it') !== b.toLocaleLowerCase('it');
+    return tournament() && (final() || (a && b && a.toLocaleLowerCase('it') !== b.toLocaleLowerCase('it')));
   };
   $('oneDayTournament').append(new Option('Seleziona il torneo', ''));
   tournaments.forEach(t => $('oneDayTournament').append(new Option(t.nome, t.id)));
@@ -33,44 +33,46 @@
       ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x + h, 0); ctx.stroke();
     }
     ctx.restore();
-    // Una cornice fotografica inclinata accompagna la testata editoriale.
-    const box = portrait ? {x: 54, y: 655, w: 972, h: 800} : {x: 730, y: 48, w: 500, h: 624};
-    ctx.save(); ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.h, 32); ctx.clip();
-    if (photo) cover(ctx, photo, box.x, box.y, box.w, box.h, portrait ? 'reel' : 'youtube');
-    else placeholder(ctx, box.x, box.y, box.w, box.h);
-    const shade = ctx.createLinearGradient(0, box.y, 0, box.y + box.h);
-    shade.addColorStop(0, '#0000'); shade.addColorStop(1, '#020914aa');
-    ctx.fillStyle = shade; ctx.fillRect(box.x, box.y, box.w, box.h); ctx.restore();
-    ctx.strokeStyle = accent; ctx.lineWidth = gold ? 8 : 4;
-    ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.h, 32); ctx.stroke();
     ctx.textAlign = 'left';
-    const x = portrait ? 64 : 48, max = portrait ? 952 : 630;
+    const x = portrait ? 64 : 60, max = w - 2 * x;
     line(ctx, gold ? 'OLD SCHOOL / FINAL EDITION' : 'OLD SCHOOL / HIGHLIGHTS', x, portrait ? 120 : 70, max, portrait ? 34 : 24, accent);
     line(ctx, upper(t?.nome, 'SELEZIONA IL TORNEO'), x, portrait ? 220 : 155, max, portrait ? 66 : 42);
     line(ctx, gold ? 'LA' : 'HIGHLIGHTS', x, portrait ? 405 : 280, max, portrait ? 130 : 70, accent, 'Georgia');
     line(ctx, gold ? 'FINALE' : stage(), x, portrait ? 555 : 380, max, portrait ? 150 : 90, '#fff', 'Georgia');
-    line(ctx, gold ? 'UNA NOTTE. UN SOLO CAMPIONE.' : 'CAMPO', x, portrait ? 1560 : 455, max, portrait ? 42 : 27, accent);
-    if (!gold) line(ctx, upper(field(), 'NOME CAMPO'), x, portrait ? 1650 : 520, max, portrait ? 74 : 47);
+    if (!gold) {
+      [1, 2].forEach((index) => {
+        const y = portrait ? 700 + (index - 1) * 440 : 405 + (index - 1) * 120;
+        const height = portrait ? 340 : 104;
+        ctx.fillStyle = '#ffffff0d';
+        ctx.beginPath(); ctx.roundRect(x, y, max, height, 24); ctx.fill();
+        ctx.fillStyle = accent; ctx.fillRect(x, y + 24, 5, height - 48);
+        line(ctx, index === 1 ? 'CAMPO SOPRA' : 'CAMPO SOTTO', x + 30, y + (portrait ? 90 : 36), max - 60, portrait ? 38 : 22, accent);
+        line(ctx, upper(field(index), 'NOME CAMPO'), x + 30, y + (portrait ? 220 : 80), max - 60, portrait ? 82 : 42);
+      });
+    } else {
+      line(ctx, 'UNA NOTTE. UN SOLO CAMPIONE.', x, portrait ? 1510 : 515, max, portrait ? 42 : 30, accent);
+    }
     if (gold) {
       // Emblema geometrico della coppa, riservato alla finale.
-      const tx = portrait ? 870 : 610, ty = portrait ? 1510 : 430;
+      const tx = w / 2, ty = portrait ? 800 : 415;
+      ctx.save(); ctx.translate(tx, ty); ctx.scale(portrait ? 5 : .8, portrait ? 5 : .8);
       ctx.fillStyle = accent; ctx.beginPath();
-      ctx.moveTo(tx - 40, ty); ctx.lineTo(tx + 40, ty);
-      ctx.lineTo(tx + 24, ty + 48); ctx.lineTo(tx - 24, ty + 48); ctx.closePath(); ctx.fill();
-      ctx.fillRect(tx - 5, ty + 48, 10, 25); ctx.fillRect(tx - 29, ty + 73, 58, 8);
+      ctx.moveTo(0 - 40, 0); ctx.lineTo(0 + 40, 0);
+      ctx.lineTo(0 + 24, 0 + 48); ctx.lineTo(0 - 24, 0 + 48); ctx.closePath(); ctx.fill();
+      ctx.fillRect(-5, 48, 10, 25); ctx.fillRect(-29, 73, 58, 8); ctx.restore();
     }
-    const logoY = portrait ? 1730 : 582;
+    const logoY = portrait ? 1730 : 610;
     contain(ctx, brand, x, logoY, portrait ? 115 : 88, portrait ? 115 : 88);
-    contain(ctx, tournamentLogo, portrait ? 865 : 530, logoY, portrait ? 130 : 90, portrait ? 130 : 90);
-    line(ctx, upper(t?.categoria, 'CALCIO'), portrait ? 215 : 155, portrait ? 1810 : 638, portrait ? 600 : 350, portrait ? 38 : 24, accent);
+    contain(ctx, tournamentLogo, portrait ? 865 : 1100, logoY, portrait ? 130 : 90, portrait ? 130 : 90);
+    line(ctx, upper(t?.categoria, 'CALCIO'), portrait ? 215 : 155, portrait ? 1810 : 665, portrait ? 600 : 900, portrait ? 38 : 24, accent);
   }
   draw = function() {
     if (!isOneDay()) return originalDraw();
-    PhotoTouchEditor.sync('reel', photo); PhotoTouchEditor.sync('youtube', photo);
+    PhotoTouchEditor.sync('reel', null); PhotoTouchEditor.sync('youtube', null);
     $('zoomValue').textContent = $('zoom').value + '%';
     $('xValue').textContent = $('posX').value + '%'; $('yValue').textContent = $('posY').value + '%';
     render('reelCanvas'); render('youtubeCanvas');
-    $('status').textContent = valid() ? 'Scegli una delle cinque copertine e scaricala in Reel o YouTube.' : 'Seleziona il torneo e inserisci due nomi diversi per i campi.';
+    $('status').textContent = valid() ? 'Copertina senza foto: campo sopra e campo sotto. Scarica in Reel o YouTube.' : 'Seleziona il torneo e inserisci due nomi diversi per i campi.';
   };
   async function selectTournament() {
     const version = ++generation, t = tournament();
@@ -86,6 +88,7 @@
   $('coverMode').onchange = () => {
     ++generation;
     $('oneDayFields').hidden = !isOneDay();
+    ['photo', 'zoom', 'posX', 'posY'].forEach(id => $(id).closest('label').hidden = isOneDay());
     if (isOneDay()) {
       ++matchLoadVersion;
       $('competitionFields').hidden = true; $('scoreFields').hidden = true;
@@ -93,13 +96,16 @@
     } else originalMode();
   };
   $('oneDayTournament').onchange = selectTournament;
-  ['oneDayField1', 'oneDayField2', 'oneDayStage'].forEach(id => $(id).oninput = draw);
+  ['oneDayField1', 'oneDayField2', 'oneDayStage'].forEach(id => $(id).oninput = () => {
+    ['oneDayField1', 'oneDayField2'].forEach(fieldId => $(fieldId).closest('label').hidden = final());
+    draw();
+  });
   for (const [button, canvas, prefix] of [['downloadReel','reelCanvas','reel'],['downloadYoutube','youtubeCanvas','youtube']]) {
     const original = $(button).onclick;
     $(button).onclick = () => {
       if (!isOneDay()) return original();
       if (!valid()) { draw(); return; }
-      download(canvas, prefix + '-' + safe(tournament().nome) + '-' + $('oneDayStage').value + (final() ? '' : '-' + safe(field())) + '.png');
+      download(canvas, prefix + '-' + safe(tournament().nome) + '-' + $('oneDayStage').value + (final() ? '' : '-' + safe(field(1)) + '-' + safe(field(2))) + '.png');
     };
   }
 })();

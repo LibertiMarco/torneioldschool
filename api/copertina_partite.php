@@ -101,16 +101,14 @@ if ($stmt && $stmt->execute()) {
       </div>
       <div id="oneDayFields" class="wide fields" hidden>
         <label class="wide">Torneo di un giorno<select id="oneDayTournament"></select></label>
-        <label>Nome primo campo<input id="oneDayField1" maxlength="100" placeholder="Nome campo"></label>
-        <label>Nome secondo campo<input id="oneDayField2" maxlength="100" placeholder="Nome campo"></label>
+        <label>Campo sopra<input id="oneDayField1" maxlength="100" placeholder="Nome campo"></label>
+        <label>Campo sotto<input id="oneDayField2" maxlength="100" placeholder="Nome campo"></label>
         <label class="wide">Copertina<select id="oneDayStage">
-          <option value="group1">Highlights girone · campo 1</option>
-          <option value="group2">Highlights girone · campo 2</option>
-          <option value="semi1">Semifinale · campo 1</option>
-          <option value="semi2">Semifinale · campo 2</option>
+          <option value="group">Highlights girone · entrambi i campi</option>
+          <option value="semi">Semifinali · entrambi i campi</option>
           <option value="final">Finale speciale</option>
         </select></label>
-        <p class="hint wide">Cinque copertine, ciascuna in formato Reel e YouTube. Inserisci due nomi diversi per i campi e scarica le varianti dal selettore.</p>
+        <p class="hint wide">Copertine senza foto in formato Reel e YouTube. Gironi e semifinali mostrano il campo sopra e il campo sotto nella stessa grafica.</p>
       </div>
       <label class="wide">Foto dei capitani<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <label>Zoom <span id="zoomValue" class="range-value">100%</span><input id="zoom" type="range" min="100" max="250" value="100"></label>
@@ -251,4 +249,4 @@ $('tournament').onchange=chooseTournament;$('phase').onchange=choosePhase;$('rou
 PhotoTouchEditor.init({autoEnable:true,resetButton:true,onChange:draw,canvases:[{type:'reel',id:'reelCanvas',maxWidth:420},{type:'youtube',id:'youtubeCanvas',maxWidth:720}]});
 (async()=>{brand=await loadImage('/img/logo_old_school.png');if(isIOS){$('downloadReel').textContent='Salva immagine';$('downloadYoutube').textContent='Salva immagine'}tournaments();draw()})();
 <?php if (!$embedded): ?>fetch('/includi/footer.html').then(response=>response.text()).then(html=>{document.getElementById('footer-container').innerHTML=html;}).catch(()=>{});<?php endif; ?>
-</script><script src="/api/copertine-giorno.js?v=20261230"></script></body></html>
+</script><script src="/api/copertine-giorno.js?v=20261230-campi"></script></body></html>
