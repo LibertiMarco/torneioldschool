@@ -9,7 +9,7 @@ $embedded = isset($_GET['embed']) && $_GET['embed'] === '1';
 
 $partite = [];
 $coverTournaments = [];
-$tournamentResult = $conn->query("SELECT id,nome,filetorneo FROM tornei WHERE {$adminVisibleSql} ORDER BY id");
+$tournamentResult = $conn->query("SELECT id,nome,filetorneo,img,categoria FROM tornei WHERE {$adminVisibleSql} ORDER BY id");
 if ($tournamentResult) {
   $coverTournaments = $tournamentResult->fetch_all(MYSQLI_ASSOC);
   $tournamentResult->free();
@@ -32,7 +32,7 @@ $stmt = $conn->prepare(
             WHERE t.nome=p.torneo OR t.filetorneo=p.torneo
                OR REPLACE(REPLACE(t.filetorneo,'.php',''),'.html','')=REPLACE(REPLACE(p.torneo,'.php',''),'.html','')
             LIMIT 1) AS torneo_categoria,
-          p.fase,p.fase_round,p.giornata,p.squadra_casa,p.squadra_ospite,
+          p.campo,p.fase,p.fase_round,p.giornata,p.squadra_casa,p.squadra_ospite,
           p.gol_casa,p.gol_ospite,p.giocata,p.data_partita,
           sc.logo AS logo_casa,so.logo AS logo_ospite
    FROM partite p
@@ -84,10 +84,10 @@ if ($stmt && $stmt->execute()) {
 <main>
   <?php if (!$embedded): ?><a href="/admin_dashboard.php">Torna alla dashboard</a><?php endif; ?>
   <h1><?= $embedded ? 'COPERTINE' : 'Copertina partite' ?></h1>
-  <p class="intro">Crea una copertina Reel e una miniatura YouTube dalla stessa partita e foto dei capitani. Modifica ogni foto direttamente nell’anteprima con mouse o touch.</p>
+  <p class="intro">Crea copertine Reel e YouTube per partite, amichevoli e tornei di un giorno: gironi e semifinali per campo, più una finale speciale. Modifica ogni foto direttamente nell’anteprima con mouse o touch.</p>
   <div class="workspace">
     <section class="controls"><div class="fields">
-      <label class="wide">Tipo copertina<select id="coverMode"><option value="tournament">Partita di torneo</option><option value="friendly">Amichevole</option></select></label>
+      <label class="wide">Tipo copertina<select id="coverMode"><option value="tournament">Partita di torneo</option><option value="oneday">Torneo di un giorno</option><option value="friendly">Amichevole</option></select></label>
       <div id="competitionFields" class="wide fields">
       <label class="wide">Torneo<select id="tournament"><option value="">Seleziona il torneo</option></select></label>
       <label>Fase<select id="phase" disabled><option value="">Seleziona la fase</option></select></label>
@@ -98,6 +98,19 @@ if ($stmt && $stmt->execute()) {
         <label>Gol casa<input id="scoreHome" type="number" min="0" value="0"></label>
         <label>Gol ospite<input id="scoreAway" type="number" min="0" value="0"></label>
         <div id="scoreNote" class="wide range-value"></div>
+      </div>
+      <div id="oneDayFields" class="wide fields" hidden>
+        <label class="wide">Torneo di un giorno<select id="oneDayTournament"></select></label>
+        <label>Nome primo campo<input id="oneDayField1" maxlength="100" placeholder="Nome campo"></label>
+        <label>Nome secondo campo<input id="oneDayField2" maxlength="100" placeholder="Nome campo"></label>
+        <label class="wide">Copertina<select id="oneDayStage">
+          <option value="group1">Highlights girone · campo 1</option>
+          <option value="group2">Highlights girone · campo 2</option>
+          <option value="semi1">Semifinale · campo 1</option>
+          <option value="semi2">Semifinale · campo 2</option>
+          <option value="final">Finale speciale</option>
+        </select></label>
+        <p class="hint wide">Cinque copertine, ciascuna in formato Reel e YouTube. Inserisci due nomi diversi per i campi e scarica le varianti dal selettore.</p>
       </div>
       <label class="wide">Foto dei capitani<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <label>Zoom <span id="zoomValue" class="range-value">100%</span><input id="zoom" type="range" min="100" max="250" value="100"></label>
@@ -238,4 +251,4 @@ $('tournament').onchange=chooseTournament;$('phase').onchange=choosePhase;$('rou
 PhotoTouchEditor.init({autoEnable:true,resetButton:true,onChange:draw,canvases:[{type:'reel',id:'reelCanvas',maxWidth:420},{type:'youtube',id:'youtubeCanvas',maxWidth:720}]});
 (async()=>{brand=await loadImage('/img/logo_old_school.png');if(isIOS){$('downloadReel').textContent='Salva immagine';$('downloadYoutube').textContent='Salva immagine'}tournaments();draw()})();
 <?php if (!$embedded): ?>fetch('/includi/footer.html').then(response=>response.text()).then(html=>{document.getElementById('footer-container').innerHTML=html;}).catch(()=>{});<?php endif; ?>
-</script></body></html>
+</script><script src="/api/copertine-giorno.js?v=20261230"></script></body></html>
