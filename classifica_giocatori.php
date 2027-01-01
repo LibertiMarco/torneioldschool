@@ -29,8 +29,8 @@ $leadersBreadcrumbs = seo_breadcrumb_schema([
 <div class="content leaders-page">
     <section class="leaders-hero">
         <p class="leaders-eyebrow">Statistiche live</p>
-        <h1>Classifiche All Time - Tornei Old School</h1>
-        <p class="leaders-lead">Classifica marcatori all time. Cerca un giocatore e scorri la lista completa con pagine da 10 risultati.</p>
+        <h1 id="rankingTitle">Classifiche generali - Tornei Old School</h1>
+        <p class="leaders-lead">Consulta gol e presenze di tutti gli anni oppure scegli un anno solare. Cerca un giocatore e scorri la lista completa.</p>
         <div class="leader-hero-actions">
             <a class="hero-btn hero-btn--ghost" href="/index.php">Torna alla home</a>
             <a class="hero-btn" href="/tornei.php">Vai ai tornei</a>
@@ -66,6 +66,12 @@ $leadersBreadcrumbs = seo_breadcrumb_schema([
                 <button type="button" class="hero-btn hero-btn--ghost leader-toggle active" data-ordine="gol">Classifica Gol</button>
                 <button type="button" class="hero-btn hero-btn--ghost leader-toggle" data-ordine="presenze">Classifica Presenze</button>
             </div>
+            <div class="control-group">
+                <label for="yearSelect">Periodo</label>
+                <select id="yearSelect" name="anno">
+                    <option value="">Generale (tutti gli anni)</option>
+                </select>
+            </div>
             <form id="leaderSearch" class="control-group search-group">
                 <label for="searchInput">Cerca giocatore</label>
                 <div class="search-input">
@@ -79,6 +85,7 @@ $leadersBreadcrumbs = seo_breadcrumb_schema([
             <a href="/classifica_giocatori.php" class="hero-btn hero-btn--ghost hero-btn--small">Classifica completa</a>
         </div>
 
+        <p id="periodNote" class="page-info"></p>
         <div id="leaderList" class="leader-list">
             <p class="loading">Caricamento classifica...</p>
         </div>
@@ -107,6 +114,9 @@ const perPage = 10;
 let currentPage = 1;
 let lastMeta = { page: 1, per_page: perPage, total: 0, total_pages: 0 };
 let currentOrder = 'gol';
+const initialYear = new URLSearchParams(window.location.search).get('anno') || '';
+let currentYear = /^[0-9]{4}$/.test(initialYear) && Number(initialYear) >= 1000 && Number(initialYear) <= 9998 ? initialYear : '';
+let requestVersion = 0;
 const FALLBACK_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='16' fill='%2315293e'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='48' fill='%23fff'%3E%3F%3C/text%3E%3C/svg%3E";
 
 const leaderList = document.getElementById('leaderList');
@@ -115,6 +125,9 @@ const prevPageBtn = document.getElementById('prevPage');
 const nextPageBtn = document.getElementById('nextPage');
 const searchForm = document.getElementById('leaderSearch');
 const searchInput = document.getElementById('searchInput');
+const yearSelect = document.getElementById('yearSelect');
+const rankingTitle = document.getElementById('rankingTitle');
+const periodNote = document.getElementById('periodNote');
 const toggleButtons = document.querySelectorAll('.leader-toggle');
 
 function escapeHTML(str) {
@@ -210,12 +223,14 @@ function updatePagination(meta) {
 }
 
 async function loadLeaders(resetPage = false) {
+    const version = ++requestVersion;
     if (resetPage) currentPage = 1;
     const params = new URLSearchParams({
         page: currentPage,
         per_page: perPage,
         ordine: currentOrder
     });
+    if (currentYear) params.set('anno', currentYear);
     const search = searchInput.value.trim();
     if (search) params.append('search', search);
 
@@ -224,14 +239,37 @@ async function loadLeaders(resetPage = false) {
     try {
         const response = await fetch('/api/classifica_giocatori.php?' + params.toString());
         const payload = await response.json();
+        if (version !== requestVersion) return;
+        if (!response.ok || payload.error) throw new Error(payload.error || 'Errore classifica');
+        const years = [...new Set([...(payload.years || []).map(String), ...(currentYear ? [currentYear] : [])])]
+            .filter(year => /^[0-9]{4}$/.test(year)).sort((a, b) => Number(b) - Number(a));
+        yearSelect.replaceChildren(new Option('Generale (tutti gli anni)', ''), ...years.map(year => new Option(year, year)));
+        yearSelect.value = currentYear;
+        rankingTitle.textContent = currentYear
+            ? `Classifiche ${currentYear} - Tornei Old School`
+            : 'Classifiche generali - Tornei Old School';
+        periodNote.textContent = currentYear
+            ? 'Statistiche dal 1 gennaio al 31 dicembre. Gol extra senza data esclusi; presenze Night conteggiate nell’anno di inizio del torneo.'
+            : 'Statistiche di tutti gli anni, inclusi i gol extra manuali.';
+        const url = new URL(window.location.href);
+        if (currentYear) url.searchParams.set('anno', currentYear);
+        else url.searchParams.delete('anno');
+        window.history.replaceState({}, '', url);
+
         const giocatori = Array.isArray(payload.data) ? payload.data : [];
         updatePagination(payload.pagination);
         renderCards(giocatori);
     } catch (error) {
+        if (version !== requestVersion) return;
         console.error('Errore nel caricamento classifica:', error);
         leaderList.innerHTML = '<p class="empty-state">Errore nel recupero dati. Riprova piu\' tardi.</p>';
     }
 }
+
+yearSelect.addEventListener('change', () => {
+    currentYear = yearSelect.value;
+    loadLeaders(true);
+});
 
 searchForm.addEventListener('submit', (event) => {
     event.preventDefault();

@@ -2,7 +2,11 @@
 require_once __DIR__ . '/torneo_phase_rules.php';
 
 /** Same source, exclusions and tie ranks for official rankings and personal cards. */
-function player_rankings_rows(mysqli $conn, string $order = 'gol', string $search = ''): array {
+function player_rankings_rows(mysqli $conn, string $order = 'gol', string $search = '', ?int $year = null): array {
+if ($year !== null && ($year < 1000 || $year > 9998)) {
+    throw new InvalidArgumentException('Anno non valido');
+}
+$dateFilter = $year === null ? '' : " AND p.data_partita >= '$year-01-01' AND p.data_partita < '" . ($year + 1) . "-01-01'";
 $conn->set_charset('utf8mb4');
 $globalMediaTournamentCondition = torneo_stats_global_media_tournament_condition($conn, 'p.torneo');
 
@@ -26,7 +30,7 @@ $fotoSelect = "
 $ordine = $order === 'presenze' ? 'presenze' : 'gol';
 $excludedTournaments = ['SerieB']; // usa lo slug del file torneo (SerieB.php)
 $excludedPlaceholder = implode(',', array_fill(0, count($excludedTournaments), '?'));
-$extraGoalsUsesExcludedFilter = giocatore_goal_extra_table_exists($conn);
+$extraGoalsUsesExcludedFilter = $year === null && giocatore_goal_extra_table_exists($conn);
 $extraGoalsJoin = '';
 $extraGoalsField = '0';
 if ($extraGoalsUsesExcludedFilter) {
@@ -49,7 +53,7 @@ if ($extraGoalsUsesExcludedFilter) {
 }
 $goalField = "(COALESCE(agg.gol, 0) + {$extraGoalsField})";
 $nightCondition = torneo_stats_is_night_expr('p.torneo');
-$nightCount = torneo_stats_night_count_expr('g.id', null, $excludedTournaments);
+$nightCount = torneo_stats_night_count_expr('g.id', null, $excludedTournaments, $year);
 $presenzeField = "(COALESCE(agg.presenze, 0) + $nightCount)";
 
 $conditionsBase = [];
@@ -93,7 +97,7 @@ $aggregateSubquery = "
         END AS media_voti
     FROM partita_giocatore pg
     JOIN partite p ON p.id = pg.partita_id
-    WHERE p.torneo NOT IN ($excludedPlaceholder)
+    WHERE p.torneo NOT IN ($excludedPlaceholder) $dateFilter
     GROUP BY pg.giocatore_id
 ";
 
